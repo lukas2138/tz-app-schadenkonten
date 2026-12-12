@@ -16,9 +16,10 @@
 <body>
   <header class="kopf">
     <button class="nur-mobil knopf-flach" id="btn-liste" aria-label="Liste anzeigen">☰</button>
+    <button class="knopf-start" id="btn-start" title="Startseite – leeres Schadenkonto">⌂&nbsp;Start</button>
     <h1>Schadenkonten</h1>
     <span class="kopf-hinweis">Daten bleiben lokal auf diesem Gerät</span>
-    <button class="knopf primaer" id="btn-neu">+ Neues Schadenkonto</button>
+    <button class="knopf primaer" id="btn-neu">+ Neu<span class="nur-breit">es Schadenkonto</span></button>
   </header>
 
   <div class="raster">
@@ -65,7 +66,7 @@
           <h2>Kräfte</h2>
           <button class="knopf" data-hinzu="k">+ Zeichen</button>
         </div>
-        <p class="hinweis">Stärke nach DV 102: Führer / Unterführer / Helfer / Gesamt – die Gesamtstärke wird berechnet.</p>
+        <p class="hinweis">Stärke nach DV 102: Führer / Unterführer / Helfer = <u>Gesamt</u> – die Gesamtstärke wird berechnet. Bei Einheiten kann ein Funkrufname angegeben werden.</p>
         <ol class="eintraege" id="liste-k"></ol>
       </section>
 

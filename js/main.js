@@ -1,9 +1,9 @@
 import * as speicher from './speicher.js';
-import { blattSvg, staerkeText } from './blatt.js';
+import { blattSvg, staerkeTeile } from './blatt.js';
 import { dekodieren, linkFuer, kompakt } from './codec.js';
 import { pdfErzeugen, dateiName, herunterladen, qrSvg } from './export.js';
 import {
-  ladeKatalog, zeichenUrl, zeichenName, kategorieName, KATEGORIEN_SCHAEDEN, KATEGORIEN_KRAEFTE,
+  ladeKatalog, zeichenUrl, zeichenName, kategorieName, kategorienFuer, istEinheit,
 } from './zeichen.js';
 
 const $ = (s) => document.querySelector(s);
@@ -62,6 +62,21 @@ function oeffne(k) {
   document.body.classList.remove('liste-offen');
 }
 
+function istLeer(k) {
+  return !k.st && !k.el && !k.fm && !(k.s || []).length && !(k.k || []).length;
+}
+
+/** Startseite: ein leeres Schadenkonto öffnen (vorhandenes leeres wiederverwenden). */
+function startseite() {
+  document.querySelectorAll('dialog[open]').forEach((d) => d.close());
+  history.replaceState(null, '', location.pathname + location.search);
+  const leeres = speicher.alle().filter(istLeer).pop();
+  if (leeres) oeffne(leeres);
+  else neu();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  $('#f-st').focus({ preventScroll: true });
+}
+
 function neu() {
   const k = speicher.leer(speicher.naechsteNummer());
   speicher.speichere(k);
@@ -100,7 +115,7 @@ function zeigeEintraege() {
 
 function eintragHtml(spalte, e, i, n) {
   const st = e.st || ['', '', ''];
-  const gesamt = staerkeText(st);
+  const funk = spalte === 'k' && istEinheit(e.z);
   return `<li class="eintrag" data-spalte="${spalte}" data-i="${i}">
     <button class="zeichen-knopf" data-aktion="wechseln" title="Zeichen ändern">
       ${e.z ? `<img src="${zeichenUrl(e.z)}" alt="">` : '<span>?</span>'}
@@ -112,13 +127,18 @@ function eintragHtml(spalte, e, i, n) {
         <label class="feld feld-breit">Text<input data-feld="t" value="${esc(e.t)}" placeholder="optional"></label>
       </div>
       ${
+        funk
+          ? `<label class="feld">Funkrufname<input data-feld="f" value="${esc(e.f)}" placeholder="z. B. Heros Lehrte 22/52" autocomplete="off"></label>`
+          : ''
+      }
+      ${
         spalte === 'k'
           ? `<div class="staerke">
         <span>Stärke</span>
         <label title="Führer">F<input data-st="0" value="${esc(st[0])}" inputmode="numeric" maxlength="3"></label>
         <label title="Unterführer">UF<input data-st="1" value="${esc(st[1])}" inputmode="numeric" maxlength="3"></label>
         <label title="Helfer">H<input data-st="2" value="${esc(st[2])}" inputmode="numeric" maxlength="3"></label>
-        <output>${gesamt ? '= ' + esc(gesamt) : ''}</output>
+        <output>${staerkeHtml(st)}</output>
       </div>`
           : ''
       }
@@ -129,6 +149,11 @@ function eintragHtml(spalte, e, i, n) {
       <button class="knopf-flach gefahr" data-aktion="weg" aria-label="entfernen">✕</button>
     </div>
   </li>`;
+}
+
+function staerkeHtml(st) {
+  const t = staerkeTeile(st);
+  return t ? `${esc(t.vorn)}<u>${esc(t.gesamt)}</u>` : '';
 }
 
 function eintragAus(el) {
@@ -146,8 +171,7 @@ function onEintragEingabe(ev) {
     e.st = e.st || ['', '', ''];
     e.st[Number(ev.target.dataset.st)] = ev.target.value.replace(/\D+/g, '');
     if (ev.target.value !== e.st[Number(ev.target.dataset.st)]) ev.target.value = e.st[Number(ev.target.dataset.st)];
-    const g = staerkeText(e.st);
-    z.li.querySelector('output').textContent = g ? '= ' + g : '';
+    z.li.querySelector('output').innerHTML = staerkeHtml(e.st);
   }
   geaendert();
 }
@@ -179,17 +203,15 @@ async function waehleZeichen(spalte, index) {
   wahlZiel = { spalte, index };
   const katalog = await ladeKatalog();
   const sel = $('#z-kategorie');
-  const vorschlag = spalte === 's' ? KATEGORIEN_SCHAEDEN : KATEGORIEN_KRAEFTE;
   const alleKat = [...new Set(katalog.map((z) => z.k))];
-  const rest = alleKat.filter((k) => !vorschlag.includes(k)).sort((a, b) => a.localeCompare(b, 'de'));
+  const { oben, weitere } = kategorienFuer(spalte, alleKat);
+  wahlZiel.erlaubt = [...oben, ...weitere];
+  const opt = (k) => `<option value="${esc(k)}">${esc(kategorieName(k))}</option>`;
   sel.innerHTML =
     `<option value="">Alle Kategorien</option>` +
-    `<optgroup label="${spalte === 's' ? 'Für Schäden' : 'Für Kräfte'}">${vorschlag
-      .filter((k) => alleKat.includes(k))
-      .map((k) => `<option value="${esc(k)}">${esc(kategorieName(k))}</option>`)
-      .join('')}</optgroup>` +
-    `<optgroup label="Weitere">${rest.map((k) => `<option value="${esc(k)}">${esc(kategorieName(k))}</option>`).join('')}</optgroup>`;
-  sel.value = vorschlag[0];
+    `<optgroup label="${spalte === 's' ? 'Für Schäden' : 'Für Kräfte'}">${oben.map(opt).join('')}</optgroup>` +
+    (weitere.length ? `<optgroup label="Weitere">${weitere.map(opt).join('')}</optgroup>` : '');
+  sel.value = oben[0] || '';
   $('#z-suche').value = '';
   zeigeZeichen();
   $('#dlg-zeichen').showModal();
@@ -201,7 +223,9 @@ async function zeigeZeichen() {
   const kat = $('#z-kategorie').value;
   const q = $('#z-suche').value.trim().toLowerCase();
   const begriffe = q.split(/\s+/).filter(Boolean);
+  const erlaubt = (wahlZiel && wahlZiel.erlaubt) || [];
   let treffer = katalog.filter((z) => {
+    if (!erlaubt.includes(z.k)) return false;
     if (kat && z.k !== kat && !q) return false;
     const heu = (z.n + ' ' + z.id).toLowerCase().replace(/[_/]/g, ' ');
     return begriffe.every((b) => heu.includes(b));
@@ -327,6 +351,7 @@ async function linkUebernehmen() {
 // ---------- Start ----------
 function verdrahten() {
   $('#btn-neu').addEventListener('click', neu);
+  $('#btn-start').addEventListener('click', startseite);
   $('#btn-liste').addEventListener('click', () => document.body.classList.toggle('liste-offen'));
   $('#konten').addEventListener('click', (ev) => {
     const b = ev.target.closest('button[data-id]');

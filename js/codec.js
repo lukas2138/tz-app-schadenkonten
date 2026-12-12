@@ -26,7 +26,7 @@ async function strom(bytes, transform) {
 export function kompakt(k) {
   const o = { v: VERSION, id: k.id, nr: k.nr || '', st: k.st || '', el: k.el || '', fm: k.fm || '' };
   o.s = (k.s || []).map((e) => sauber({ z: e.z, n: e.n, t: e.t }));
-  o.k = (k.k || []).map((e) => sauber({ z: e.z, n: e.n, t: e.t, st: leereStaerke(e.st) ? undefined : e.st }));
+  o.k = (k.k || []).map((e) => sauber({ z: e.z, n: e.n, t: e.t, f: e.f, st: leereStaerke(e.st) ? undefined : e.st }));
   return o;
 }
 
@@ -62,6 +62,7 @@ export async function dekodieren(str) {
           z: str0(e.z),
           n: str0(e.n),
           t: str0(e.t),
+          f: str0(e.f),
           st: Array.isArray(e.st) ? [0, 1, 2].map((i) => str0(e.st[i])) : ['', '', ''],
         }))
       : [],

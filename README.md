@@ -11,10 +11,14 @@ alles läuft im Browser, kein Login, kein Server, keine Cloud.
 - **Kopf wie Vorlage „Lagekarte – Schadenskonto“**: rotes Feld mit Kreis und **Nummer (Hochzählung)**,
   Felder *Schadenstelle* (2 Zeilen), *Einsatzleiter*, *Fm-Verbindung* – jeweils Freitext.
   Neue Schadenkonten bekommen automatisch die nächste freie Nummer (änderbar).
+- **Startseite** (⌂ Start): öffnet jederzeit ein leeres Schadenkonto (ein vorhandenes leeres wird wiederverwendet).
 - **Spalten „Schäden“ und „Kräfte“** mit taktischen Zeichen, per Suche und Kategorie zusammenklicken.
-  - je Zeichen **Anzahl** (z. B. Zahl der Verletzten) und **Freitext**
+  - Schäden: Kategorien Schäden, Gefahren, Gebäude, Maßnahmen, Sonstiges
+  - Kräfte: alle Kategorien außer Schäden, Gefahren, Gebäude, Maßnahmen
+  - je Zeichen **Anzahl** und **Freitext**
   - bei Kräften zusätzlich **Stärke nach DV 102**: Führer / Unterführer / Helfer, die Gesamtstärke
-    wird berechnet und unter dem Zeichen als `F/UF/H/Gesamt` ausgegeben
+    wird berechnet und unter dem Zeichen als `F/UF/H=Gesamt` ausgegeben, die Gesamtstärke unterstrichen
+  - bei Einheiten zusätzlich **Funkrufname** (fett neben dem Zeichen)
   - Zeichengröße passt sich automatisch an; bei vielen Einträgen zweispaltig
 - **Lokale Ablage** im Browser (localStorage), Liste aller Schadenkonten, Duplizieren, Löschen
 - **PDF-Export** (A4, 300 dpi) – einzeln oder alle Schadenkonten in einer PDF;

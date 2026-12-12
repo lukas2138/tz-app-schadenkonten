@@ -4,15 +4,34 @@ let katalog = null;
 const svgCache = new Map();
 let prefixZaehler = 0;
 
-export const KATEGORIEN_SCHAEDEN = [
-  'Personen', 'Schäden', 'Gefahren', 'Gebäude', 'Maßnahmen', 'Einrichtungen', 'Sonstiges',
-];
-export const KATEGORIEN_KRAEFTE = [
+// Spalte „Schäden“: nur diese Kategorien
+export const KATEGORIEN_SCHAEDEN = ['Schäden', 'Gefahren', 'Gebäude', 'Maßnahmen', 'Sonstiges'];
+
+// Spalte „Kräfte“: alles außer Schäden, Gefahren, Gebäude, Maßnahmen.
+// Die ersten Einträge stehen oben in der Auswahl, der Rest folgt unter „Weitere“.
+export const KATEGORIEN_KRAEFTE_OBEN = [
   'THW_Einheiten', 'THW_Fahrzeuge', 'THW_Personen', 'Feuerwehr_Einheiten', 'Feuerwehr_Fahrzeuge',
   'Feuerwehr_Personen', 'Rettungswesen_Einheiten', 'Rettungswesen_Fahrzeuge', 'Rettungswesen_Personen',
   'Katastrophenschutz_Einheiten', 'Katastrophenschutz_Fahrzeuge', 'Polizei_Einheiten', 'Polizei_Fahrzeuge',
   'Führungsstellen', 'Einheiten', 'Fahrzeuge', 'Personen',
 ];
+export const KATEGORIEN_KRAEFTE_AUSGESCHLOSSEN = ['Schäden', 'Gefahren', 'Gebäude', 'Maßnahmen'];
+
+/** Erlaubte Kategorien einer Spalte: {oben: [...], weitere: [...]} */
+export function kategorienFuer(spalte, alleKat) {
+  if (spalte === 's') return { oben: KATEGORIEN_SCHAEDEN.filter((k) => alleKat.includes(k)), weitere: [] };
+  const oben = KATEGORIEN_KRAEFTE_OBEN.filter((k) => alleKat.includes(k));
+  const weitere = alleKat
+    .filter((k) => !oben.includes(k) && !KATEGORIEN_KRAEFTE_AUSGESCHLOSSEN.includes(k))
+    .sort((a, b) => a.localeCompare(b, 'de'));
+  return { oben, weitere };
+}
+
+/** Einheit (taktische Formation) → Funkrufname möglich */
+export function istEinheit(id) {
+  const k = String(id || '').split('/')[0];
+  return k === 'Einheiten' || k.endsWith('_Einheiten');
+}
 
 export function kategorieName(k) {
   return k.replace(/_/g, ' – ');

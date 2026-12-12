@@ -105,25 +105,35 @@ function text(x, y, groesse, inhalt, { fett = false, farbe = '#000', anker = 'st
   }" fill="${farbe}" text-anchor="${anker}">${esc(inhalt)}</text>`;
 }
 
-export function staerkeText(st) {
-  if (!st) return '';
+/** Stärke nach Schreibweise F/UF/H=Gesamt; liefert {vorn: "0/1/8=", gesamt: "9"} oder null. */
+export function staerkeTeile(st) {
+  if (!st) return null;
   const [f, u, h] = st.map((v) => (v === '' || v == null ? '' : Number(v)));
-  if (f === '' && u === '' && h === '') return '';
+  if (f === '' && u === '' && h === '') return null;
   const fz = f || 0, uz = u || 0, hz = h || 0;
-  return `${fz}/${uz}/${hz}/${fz + uz + hz}`;
+  return { vorn: `${fz}/${uz}/${hz}=`, gesamt: String(fz + uz + hz) };
+}
+
+export function staerkeText(st) {
+  const t = staerkeTeile(st);
+  return t ? t.vorn + t.gesamt : '';
 }
 
 // ---------- Spalteninhalt ----------
 function eintragMasse(e, S, spaltenBreite, mitStaerke, box) {
-  const schrift = Math.min(3.8, Math.max(2.6, S * 0.19));
-  const anzahlGr = Math.min(7.5, Math.max(3.5, S * 0.42));
-  const stGr = Math.min(3.6, Math.max(2.4, S * 0.2));
+  const schrift = Math.min(4, Math.max(2.6, S * 0.16));
+  const anzahlGr = Math.min(8, Math.max(3.5, S * 0.36));
+  const stGr = Math.min(3.8, Math.max(2.4, S * 0.16));
   const anzahl = (e.n || '').toString().trim();
   const anzahlB = anzahl ? textBreite(anzahl, anzahlGr, true) + 2 : 0;
   const textX = 3 + S + 3 + anzahlB;
   const textBreiteMax = spaltenBreite - textX - 2.5;
-  const zeilen = e.t ? umbrechen(e.t, schrift, Math.max(10, textBreiteMax)) : [];
-  const st = mitStaerke ? staerkeText(e.st) : '';
+  const tb = Math.max(10, textBreiteMax);
+  const zeilen = [
+    ...(e.f ? umbrechen(e.f, schrift, tb, true).map((t) => ({ t, fett: true })) : []),
+    ...(e.t ? umbrechen(e.t, schrift, tb).map((t) => ({ t, fett: false })) : []),
+  ];
+  const st = mitStaerke ? staerkeTeile(e.st) : null;
   const vh = S * (box.y1 - box.y0); // sichtbare Höhe des Zeichens
   const zeichenH = vh + (st ? stGr * 1.5 : 0);
   const textH = zeilen.length * schrift * 1.25;
@@ -150,7 +160,7 @@ function verteilen(masse, n, verfuegbar) {
 function layoutSpalte(eintraege, spaltenBreite, mitStaerke, boxen) {
   const verfuegbar = INHALT_UNTEN - INHALT_OBEN;
   // erst eine Teilspalte mit großen Zeichen, bei vielen Einträgen zwei Teilspalten
-  for (const [n, sMax, sMin] of [[1, 26, 10], [2, 16, 7]]) {
+  for (const [n, sMax, sMin] of [[1, 34, 12], [2, 22, 7]]) {
     const b = spaltenBreite / n;
     for (let S = sMax; S >= sMin; S -= 0.5) {
       const masse = eintraege.map((e, i) => eintragMasse(e, S, b, mitStaerke, boxen[i]));
@@ -198,15 +208,23 @@ async function spalteSvg(eintraege, spalte, mitStaerke) {
         teile.push(`<rect x="${r3(x0)}" y="${r3(y)}" width="${r3(S)}" height="${r3(m.vh)}" fill="none" stroke="#c00" stroke-dasharray="1 1" stroke-width="0.3"/>`);
       }
     }
-    // Stärkeangabe unter dem Zeichen (DV 102: Führer/Unterführer/Helfer/Gesamt)
-    if (m.st) teile.push(text(x0 + S / 2, y + m.vh + m.stGr * 1.15, m.stGr, m.st, { anker: 'middle' }));
+    // Stärkeangabe unter dem Zeichen: F/UF/H=Gesamt, Gesamt unterstrichen
+    if (m.st) {
+      const wv = textBreite(m.st.vorn, m.stGr), wg = textBreite(m.st.gesamt, m.stGr);
+      const xs0 = x0 + S / 2 - (wv + wg) / 2;
+      const by = y + m.vh + m.stGr * 1.15;
+      teile.push(text(xs0, by, m.stGr, m.st.vorn));
+      teile.push(text(xs0 + wv, by, m.stGr, m.st.gesamt));
+      const ly = by + m.stGr * 0.18;
+      teile.push(`<line x1="${r3(xs0 + wv)}" y1="${r3(ly)}" x2="${r3(xs0 + wv + wg)}" y2="${r3(ly)}" stroke="#000" stroke-width="${r3(m.stGr * 0.08)}"/>`);
+    }
     if (m.anzahl) teile.push(text(x0 + S + 3, y + m.vh / 2 + m.anzahlGr * 0.36, m.anzahlGr, m.anzahl, { fett: true }));
     if (m.zeilen.length) {
       const blockH = m.zeilen.length * m.schrift * 1.25;
       let ty = y + Math.max(0, (m.vh - blockH) / 2) + m.schrift * 0.95;
       for (const z of m.zeilen) {
         if (ty > INHALT_UNTEN) break;
-        teile.push(text(xs + m.textX, ty, m.schrift, z));
+        teile.push(text(xs + m.textX, ty, m.schrift, z.t, { fett: z.fett }));
         ty += m.schrift * 1.25;
       }
     }

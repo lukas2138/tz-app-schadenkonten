@@ -1,5 +1,5 @@
 // Offline-Fähigkeit: App-Hülle vorab, taktische Zeichen beim ersten Abruf zwischenspeichern.
-const CACHE = 'tz-schadenkonten-v1';
+const CACHE = 'tz-schadenkonten-v2';
 const HUELLE = [
   './', 'index.html', 'css/app.css', 'manifest.webmanifest', 'icons/icon.svg',
   'js/main.js', 'js/blatt.js', 'js/codec.js', 'js/export.js', 'js/speicher.js', 'js/zeichen.js',
