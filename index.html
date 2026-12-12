@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Schadenkonten – TZ-App</title>
+  <meta name="description" content="Schadenkonten (Lagekarte, A4) mit taktischen Zeichen erstellen – Daten bleiben lokal im Browser.">
+  <meta name="theme-color" content="#003399">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/app.css">
+  <script src="vendor/jspdf.umd.min.js" defer></script>
+  <script src="vendor/qrcode.js" defer></script>
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <header class="kopf">
+    <button class="nur-mobil knopf-flach" id="btn-liste" aria-label="Liste anzeigen">☰</button>
+    <h1>Schadenkonten</h1>
+    <span class="kopf-hinweis">Daten bleiben lokal auf diesem Gerät</span>
+    <button class="knopf primaer" id="btn-neu">+ Neues Schadenkonto</button>
+  </header>
+
+  <div class="raster">
+    <aside class="liste" id="liste">
+      <h2>Gespeichert</h2>
+      <ul id="konten"></ul>
+      <div class="liste-aktionen">
+        <button class="knopf" id="btn-alle-pdf">Alle als PDF</button>
+        <button class="knopf" id="btn-sicherung">Sicherung speichern (JSON)</button>
+        <label class="knopf">Sicherung einlesen<input type="file" id="datei-import" accept="application/json,.json" hidden></label>
+      </div>
+    </aside>
+
+    <main class="editor" id="editor">
+      <section class="karte">
+        <div class="feldreihe">
+          <label class="feld feld-nr">Nr. (im roten Kreis)
+            <input id="f-nr" inputmode="numeric" maxlength="6" autocomplete="off">
+          </label>
+          <label class="feld feld-breit">Schadenstelle
+            <textarea id="f-st" rows="2" placeholder="Zeile 1 → Feld „Schadenstelle“, weitere Zeilen → Feld darunter"></textarea>
+          </label>
+        </div>
+        <div class="feldreihe">
+          <label class="feld feld-breit">Einsatzleiter
+            <input id="f-el" autocomplete="off">
+          </label>
+          <label class="feld feld-breit">Fm-Verbindung
+            <input id="f-fm" autocomplete="off">
+          </label>
+        </div>
+      </section>
+
+      <section class="karte">
+        <div class="abschnitt-kopf">
+          <h2>Schäden</h2>
+          <button class="knopf" data-hinzu="s">+ Zeichen</button>
+        </div>
+        <ol class="eintraege" id="liste-s"></ol>
+      </section>
+
+      <section class="karte">
+        <div class="abschnitt-kopf">
+          <h2>Kräfte</h2>
+          <button class="knopf" data-hinzu="k">+ Zeichen</button>
+        </div>
+        <p class="hinweis">Stärke nach DV 102: Führer / Unterführer / Helfer / Gesamt – die Gesamtstärke wird berechnet.</p>
+        <ol class="eintraege" id="liste-k"></ol>
+      </section>
+
+      <section class="karte aktionen">
+        <button class="knopf primaer" id="btn-pdf">PDF exportieren</button>
+        <button class="knopf" id="btn-drucken">Drucken</button>
+        <button class="knopf" id="btn-teilen">Link &amp; QR-Code</button>
+        <button class="knopf" id="btn-kopie">Duplizieren</button>
+        <button class="knopf gefahr" id="btn-loeschen">Löschen</button>
+        <label class="schalter"><input type="checkbox" id="opt-qr-pdf"> QR-Code unten rechts ins PDF</label>
+      </section>
+    </main>
+
+    <section class="vorschau">
+      <div class="blatt-rahmen"><div id="blatt" class="blatt"></div></div>
+      <p class="warnung" id="warnung" hidden>Nicht alle Einträge passen auf das Blatt – bitte Einträge kürzen oder auf ein weiteres Schadenkonto verteilen.</p>
+    </section>
+  </div>
+
+  <dialog id="dlg-zeichen" class="dialog">
+    <form method="dialog" class="dialog-kopf">
+      <h2>Taktisches Zeichen wählen</h2>
+      <button class="knopf-flach" value="abbruch" aria-label="Schließen">✕</button>
+    </form>
+    <div class="zeichen-filter">
+      <input type="search" id="z-suche" placeholder="Suchen, z. B. Verletzte, Bergungsgruppe, MTW …" autocomplete="off">
+      <select id="z-kategorie"></select>
+    </div>
+    <div class="zeichen-raster" id="z-raster"></div>
+  </dialog>
+
+  <dialog id="dlg-teilen" class="dialog dialog-schmal">
+    <form method="dialog" class="dialog-kopf">
+      <h2>Link &amp; QR-Code</h2>
+      <button class="knopf-flach" value="abbruch" aria-label="Schließen">✕</button>
+    </form>
+    <p class="hinweis">Link und QR-Code enthalten das komplette Schadenkonto. Wer ihn öffnet, bekommt es in seine lokale Liste übernommen. Die Daten stehen hinter dem „#“ und werden nicht an den Server übertragen.</p>
+    <div class="qr" id="qr"></div>
+    <textarea id="link" rows="3" readonly></textarea>
+    <div class="aktionen">
+      <button class="knopf primaer" id="btn-link-kopieren">Link kopieren</button>
+      <button class="knopf" id="btn-teilen-nativ" hidden>Teilen …</button>
+      <button class="knopf" id="btn-qr-png">QR-Code als PNG</button>
+    </div>
+  </dialog>
+
+  <div id="druckblatt" class="druckblatt"></div>
+  <div id="meldung" class="meldung" role="status" aria-live="polite"></div>
+
+  <footer class="fuss">
+    Taktische Zeichen: <a href="https://github.com/jonas-koeritz/Taktische-Zeichen" target="_blank" rel="noopener">Jonas Köritz – Taktische-Zeichen</a> (taktische-zeichen.org), CC0 / CC BY 4.0 ·
+    Layout nach Vorlage „Lagekarte – Schadenskonto“ ·
+    <a href="https://github.com/lukas2138/tz-app-schadenkonten" target="_blank" rel="noopener">Quellcode</a>
+  </footer>
+</body>
+</html>
