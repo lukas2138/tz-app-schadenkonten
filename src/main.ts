@@ -1,0 +1,544 @@
+import './style.css';
+import * as speicher from './speicher';
+import { blattSvg, staerkeTeile } from './blatt';
+import { dekodieren, linkFuer, kompakt } from './codec';
+import { pdfErzeugen, dateiName, herunterladen, qrSvg } from './export';
+import {
+  ladeKatalog, zeichenUrl, zeichenName, kategorieName, kategorienFuer, istEinheit, zeichenErlaubt,
+} from './zeichen';
+import { leereStaerke, type Eintrag, type EintragKraft, type Schadenkonto, type Spalte, type Staerke, type Zeichen } from './typen';
+
+// ---------- DOM-Hilfen ----------
+function $<T extends Element = HTMLElement>(sel: string): T {
+  const el = document.querySelector<T>(sel);
+  if (!el) throw new Error('Element fehlt: ' + sel);
+  return el;
+}
+const inp = (sel: string): HTMLInputElement => $<HTMLInputElement>(sel);
+
+const SPALTEN: readonly Spalte[] = ['s', 'k'];
+const istSpalte = (v: string | undefined): v is Spalte => v === 's' || v === 'k';
+
+let aktuell: Schadenkonto | null = null;
+
+interface WahlZiel {
+  spalte: Spalte;
+  /** null = neuer Eintrag, sonst Zeichen eines vorhandenen Eintrags ersetzen */
+  index: number | null;
+  erlaubt: string[];
+}
+let wahlZiel: WahlZiel | null = null;
+
+let meldungTimer: ReturnType<typeof setTimeout> | undefined;
+function melde(text: string, ms = 2600): void {
+  const m = $('#meldung');
+  m.textContent = text;
+  m.classList.add('sichtbar');
+  clearTimeout(meldungTimer);
+  meldungTimer = setTimeout(() => m.classList.remove('sichtbar'), ms);
+}
+
+function entprellt<A extends unknown[]>(fn: (...a: A) => unknown, ms: number): (...a: A) => void {
+  let t: ReturnType<typeof setTimeout> | undefined;
+  return (...a: A) => {
+    clearTimeout(t);
+    t = setTimeout(() => void fn(...a), ms);
+  };
+}
+
+const esc = (s: string | number | null | undefined): string =>
+  String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+const fehlerText = (e: unknown): string => (e instanceof Error ? e.message : String(e));
+const grobeEingabe = (): boolean => matchMedia('(pointer: coarse)').matches;
+
+// ---------- Liste ----------
+function nachNummer(a: Schadenkonto, b: Schadenkonto): number {
+  return a.nr.localeCompare(b.nr, 'de', { numeric: true });
+}
+
+function zeigeListe(): void {
+  const liste = speicher.alle().sort(nachNummer);
+  $('#konten').innerHTML = liste.length
+    ? liste
+        .map(
+          (k) => `<li><button class="eintrag-liste${aktuell && k.id === aktuell.id ? ' aktiv' : ''}" data-id="${esc(k.id)}">
+            <span class="kreis">${esc(k.nr || '–')}</span>
+            <span class="liste-text"><strong>${esc(k.st.split('\n')[0] || 'ohne Schadenstelle')}</strong>
+            <small>${k.s.length} Schäden · ${k.k.length} Kräfte</small></span></button></li>`
+        )
+        .join('')
+    : '<li class="leer">Noch keine Schadenkonten.</li>';
+}
+
+function oeffne(k: Schadenkonto): void {
+  aktuell = k;
+  inp('#f-nr').value = k.nr;
+  $<HTMLTextAreaElement>('#f-st').value = k.st;
+  inp('#f-el').value = k.el;
+  inp('#f-fm').value = k.fm;
+  zeigeEintraege();
+  zeigeListe();
+  vorschau();
+  document.body.classList.remove('liste-offen');
+}
+
+function istLeer(k: Schadenkonto): boolean {
+  return !k.st && !k.el && !k.fm && !k.s.length && !k.k.length;
+}
+
+/** Startseite: ein leeres Schadenkonto öffnen (ein vorhandenes leeres wird wiederverwendet). */
+function startseite(): void {
+  document.querySelectorAll<HTMLDialogElement>('dialog[open]').forEach((d) => d.close());
+  history.replaceState(null, '', location.pathname + location.search);
+  const leeres = speicher.alle().filter(istLeer).pop();
+  if (leeres) oeffne(leeres);
+  else neu();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  $('#f-st').focus({ preventScroll: true });
+}
+
+function neu(): void {
+  const k = speicher.leer(speicher.naechsteNummer());
+  speicher.speichere(k);
+  oeffne(k);
+  $('#f-st').focus();
+}
+
+const speichernSpaeter = entprellt(() => {
+  if (!aktuell) return;
+  speicher.speichere(aktuell);
+  zeigeListe();
+}, 300);
+
+const vorschau = entprellt(async () => {
+  if (!aktuell) return;
+  const { svg, ueberlauf } = await blattSvg(aktuell);
+  $('#blatt').innerHTML = svg;
+  $('#warnung').hidden = !ueberlauf;
+}, 120);
+
+function geaendert(): void {
+  speichernSpaeter();
+  vorschau();
+}
+
+// ---------- Einträge ----------
+function eintraegeVon(k: Schadenkonto, spalte: Spalte): Eintrag[] {
+  return spalte === 's' ? k.s : k.k;
+}
+
+function zeigeEintraege(): void {
+  if (!aktuell) return;
+  for (const spalte of SPALTEN) {
+    const eintraege = eintraegeVon(aktuell, spalte);
+    $('#liste-' + spalte).innerHTML = eintraege.length
+      ? eintraege.map((e, i) => eintragHtml(spalte, e, i, eintraege.length)).join('')
+      : `<li class="leer">Noch keine Einträge – „+ Zeichen“ wählen.</li>`;
+  }
+}
+
+function staerkeHtml(st: Staerke | undefined): string {
+  const t = staerkeTeile(st);
+  return t ? `${esc(t.vorn)}<u>${esc(t.gesamt)}</u>` : '';
+}
+
+function eintragHtml(spalte: Spalte, e: Eintrag, i: number, n: number): string {
+  const st = e.st ?? leereStaerke();
+  const funk = spalte === 'k' && istEinheit(e.z);
+  return `<li class="eintrag" data-spalte="${spalte}" data-i="${i}">
+    <button class="zeichen-knopf" data-aktion="wechseln" title="Zeichen ändern">
+      ${e.z ? `<img src="${zeichenUrl(e.z)}" alt="">` : '<span>?</span>'}
+    </button>
+    <div class="eintrag-felder">
+      <div class="eintrag-name">${esc(e.z ? zeichenName(e.z) : 'kein Zeichen')}</div>
+      <div class="feldreihe eng">
+        <label class="feld feld-anzahl">Anzahl<input data-feld="n" value="${esc(e.n)}" inputmode="numeric" maxlength="6"></label>
+        <label class="feld feld-breit">Text<input data-feld="t" value="${esc(e.t)}" placeholder="optional"></label>
+      </div>
+      ${
+        funk
+          ? `<label class="feld">Funkrufname<input data-feld="f" value="${esc(e.f)}" placeholder="z. B. Heros Lehrte 22/52" autocomplete="off"></label>`
+          : ''
+      }
+      ${
+        spalte === 'k'
+          ? `<div class="staerke">
+        <span>Stärke</span>
+        <label title="Führer">F<input data-st="0" value="${esc(st[0])}" inputmode="numeric" maxlength="3"></label>
+        <label title="Unterführer">UF<input data-st="1" value="${esc(st[1])}" inputmode="numeric" maxlength="3"></label>
+        <label title="Helfer">H<input data-st="2" value="${esc(st[2])}" inputmode="numeric" maxlength="3"></label>
+        <output>${staerkeHtml(st)}</output>
+      </div>`
+          : ''
+      }
+    </div>
+    <div class="eintrag-knoepfe">
+      <button class="knopf-flach" data-aktion="hoch" ${i === 0 ? 'disabled' : ''} aria-label="nach oben">▲</button>
+      <button class="knopf-flach" data-aktion="runter" ${i === n - 1 ? 'disabled' : ''} aria-label="nach unten">▼</button>
+      <button class="knopf-flach gefahr" data-aktion="weg" aria-label="entfernen">✕</button>
+    </div>
+  </li>`;
+}
+
+interface EintragsBezug {
+  li: HTMLElement;
+  spalte: Spalte;
+  i: number;
+}
+
+function eintragAus(el: Element): EintragsBezug | null {
+  const li = el.closest<HTMLElement>('.eintrag');
+  const spalte = li?.dataset.spalte;
+  if (!li || !istSpalte(spalte)) return null;
+  return { li, spalte, i: Number(li.dataset.i) };
+}
+
+function onEintragEingabe(ev: Event): void {
+  const ziel = ev.target;
+  if (!(ziel instanceof HTMLInputElement) || !aktuell) return;
+  const z = eintragAus(ziel);
+  if (!z) return;
+  const feld = ziel.dataset.feld;
+  if (z.spalte === 's') {
+    const e = aktuell.s[z.i];
+    if (!e) return;
+    if (feld === 'n' || feld === 't') e[feld] = ziel.value;
+  } else {
+    const e: EintragKraft | undefined = aktuell.k[z.i];
+    if (!e) return;
+    if (feld === 'n' || feld === 't' || feld === 'f') e[feld] = ziel.value;
+    const stIndex = ziel.dataset.st;
+    if (stIndex === '0' || stIndex === '1' || stIndex === '2') {
+      const wert = ziel.value.replace(/\D+/g, '');
+      if (wert !== ziel.value) ziel.value = wert;
+      e.st[Number(stIndex)] = wert;
+      const out = z.li.querySelector('output');
+      if (out) out.innerHTML = staerkeHtml(e.st);
+    }
+  }
+  geaendert();
+}
+
+function tausche<T>(l: T[], a: number, b: number): void {
+  const x = l[a];
+  const y = l[b];
+  if (x === undefined || y === undefined) return;
+  l[a] = y;
+  l[b] = x;
+}
+
+function onEintragKlick(ev: Event): void {
+  if (!(ev.target instanceof Element) || !aktuell) return;
+  const b = ev.target.closest<HTMLButtonElement>('button[data-aktion]');
+  if (!b) return;
+  const z = eintragAus(b);
+  if (!z) return;
+  const l: Eintrag[] = eintraegeVon(aktuell, z.spalte);
+  switch (b.dataset.aktion) {
+    case 'wechseln':
+      void waehleZeichen(z.spalte, z.i);
+      return;
+    case 'hoch':
+      tausche(l, z.i - 1, z.i);
+      break;
+    case 'runter':
+      tausche(l, z.i + 1, z.i);
+      break;
+    case 'weg':
+      l.splice(z.i, 1);
+      break;
+    default:
+      return;
+  }
+  zeigeEintraege();
+  geaendert();
+}
+
+// ---------- Zeichenauswahl ----------
+async function waehleZeichen(spalte: Spalte, index: number | null): Promise<void> {
+  const katalog = await ladeKatalog();
+  const sel = $<HTMLSelectElement>('#z-kategorie');
+  const alleKat = [...new Set(katalog.map((z) => z.k))];
+  const { oben, weitere } = kategorienFuer(spalte, alleKat);
+  wahlZiel = { spalte, index, erlaubt: [...oben, ...weitere] };
+  const opt = (k: string): string => `<option value="${esc(k)}">${esc(kategorieName(k, spalte))}</option>`;
+  sel.innerHTML =
+    `<option value="">Alle Kategorien</option>` +
+    `<optgroup label="${spalte === 's' ? 'Für Schäden' : 'Für Kräfte'}">${oben.map(opt).join('')}</optgroup>` +
+    (weitere.length ? `<optgroup label="Weitere">${weitere.map(opt).join('')}</optgroup>` : '');
+  sel.value = oben[0] ?? '';
+  inp('#z-suche').value = '';
+  await zeigeZeichen();
+  $<HTMLDialogElement>('#dlg-zeichen').showModal();
+  if (!grobeEingabe()) inp('#z-suche').focus();
+}
+
+async function zeigeZeichen(): Promise<void> {
+  const ziel = wahlZiel;
+  if (!ziel) return;
+  const katalog = await ladeKatalog();
+  const kat = $<HTMLSelectElement>('#z-kategorie').value;
+  const q = inp('#z-suche').value.trim().toLowerCase();
+  const begriffe = q.split(/\s+/).filter(Boolean);
+  let treffer = katalog.filter((z) => {
+    if (!ziel.erlaubt.includes(z.k) || !zeichenErlaubt(ziel.spalte, z)) return false;
+    if (kat && z.k !== kat && !q) return false;
+    const heu = (z.n + ' ' + z.id).toLowerCase().replace(/[_/]/g, ' ');
+    return begriffe.every((b) => heu.includes(b));
+  });
+  if (q) {
+    const rang = (z: Zeichen): number => {
+      const n = z.n.toLowerCase();
+      return (n === q ? 0 : n.startsWith(q) ? 1 : 2) * 2 + (kat && z.k !== kat ? 1 : 0);
+    };
+    treffer.sort((a, b) => rang(a) - rang(b));
+  }
+  treffer = treffer.slice(0, 400);
+  $('#z-raster').innerHTML = treffer.length
+    ? treffer
+        .map(
+          (z) => `<button class="zeichen-wahl" data-id="${esc(z.id)}" title="${esc(z.n)} (${esc(kategorieName(z.k, ziel.spalte))})">
+          <img src="${zeichenUrl(z.id)}" alt="" loading="lazy"><span>${esc(z.n)}</span></button>`
+        )
+        .join('')
+    : '<p class="leer">Kein Zeichen gefunden.</p>';
+}
+
+function zeichenGewaehlt(id: string): void {
+  if (!wahlZiel || !aktuell) return;
+  const { spalte, index } = wahlZiel;
+  if (index == null) {
+    if (spalte === 'k') aktuell.k.push({ z: id, n: '', t: '', f: '', st: leereStaerke() });
+    else aktuell.s.push({ z: id, n: '', t: '' });
+  } else {
+    const e = eintraegeVon(aktuell, spalte)[index];
+    if (e) e.z = id;
+  }
+  $<HTMLDialogElement>('#dlg-zeichen').close();
+  zeigeEintraege();
+  geaendert();
+  const ol = $('#liste-' + spalte);
+  const li = index == null ? ol.lastElementChild : ol.children[index];
+  const feld = li?.querySelector<HTMLInputElement>('input[data-feld="n"]');
+  if (feld && !grobeEingabe()) feld.focus();
+}
+
+// ---------- Export / Teilen ----------
+async function pdf(konten: Schadenkonto[]): Promise<void> {
+  const erstes = konten[0];
+  if (!erstes) return;
+  melde('PDF wird erzeugt …', 10000);
+  try {
+    const doc = await pdfErzeugen(konten, { qrImPdf: inp('#opt-qr-pdf').checked });
+    const name = konten.length === 1 ? dateiName(erstes) : 'Schadenkonten';
+    herunterladen(doc.output('blob'), name + '.pdf');
+    melde('PDF erstellt.');
+  } catch (e) {
+    console.error(e);
+    melde('PDF-Export fehlgeschlagen: ' + fehlerText(e), 6000);
+  }
+}
+
+async function drucken(): Promise<void> {
+  if (!aktuell) return;
+  const { svg } = await blattSvg(aktuell);
+  $('#druckblatt').innerHTML = svg;
+  await document.fonts.ready;
+  window.print();
+}
+
+async function teilen(): Promise<void> {
+  if (!aktuell) return;
+  const link = await linkFuer(aktuell);
+  $<HTMLTextAreaElement>('#link').value = link;
+  try {
+    $('#qr').innerHTML = qrSvg(link);
+  } catch {
+    $('#qr').innerHTML =
+      '<p class="warnung">Für einen QR-Code ist das Schadenkonto zu umfangreich. Der Link funktioniert trotzdem.</p>';
+  }
+  $('#btn-teilen-nativ').hidden = !('share' in navigator);
+  $<HTMLDialogElement>('#dlg-teilen').showModal();
+}
+
+async function qrPng(): Promise<void> {
+  const svg = document.querySelector('#qr svg');
+  if (!svg || !aktuell) return;
+  const name = dateiName(aktuell) + '_QR.png';
+  const url = URL.createObjectURL(new Blob([svg.outerHTML], { type: 'image/svg+xml' }));
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const c = document.createElement('canvas');
+    c.width = c.height = 1024;
+    const ctx = c.getContext('2d');
+    if (!ctx) return;
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(img, 0, 0, 1024, 1024);
+    c.toBlob((b) => b && herunterladen(b, name), 'image/png');
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+// ---------- Aufruf über Link ----------
+async function linkUebernehmen(): Promise<boolean> {
+  const daten = location.hash.match(/^#k=([A-Za-z0-9_-]+)/)?.[1];
+  if (!daten) return false;
+  history.replaceState(null, '', location.pathname + location.search);
+  let k: Schadenkonto;
+  try {
+    k = await dekodieren(daten);
+  } catch (e) {
+    console.error(e);
+    melde('Der Link konnte nicht gelesen werden.', 6000);
+    return false;
+  }
+  const vorhanden = k.id ? speicher.hole(k.id) : null;
+  if (vorhanden) {
+    if (JSON.stringify(kompakt(vorhanden)) === JSON.stringify(kompakt(k))) {
+      oeffne(vorhanden);
+      melde('Schadenkonto geöffnet.');
+      return true;
+    }
+    const ersetzen = confirm(
+      `Schadenkonto Nr. ${k.nr} ist auf diesem Gerät schon in einer anderen Fassung gespeichert.\n\nOK = lokale Fassung durch den Link ersetzen\nAbbrechen = Link als Kopie speichern`
+    );
+    if (!ersetzen) k.id = speicher.neueId();
+  }
+  if (!k.id) k.id = speicher.neueId();
+  k.erstellt ??= new Date().toISOString();
+  speicher.speichere(k);
+  oeffne(k);
+  melde('Schadenkonto aus Link übernommen.');
+  return true;
+}
+
+// ---------- Start ----------
+function verdrahten(): void {
+  $('#btn-neu').addEventListener('click', neu);
+  $('#btn-start').addEventListener('click', startseite);
+  $('#btn-liste').addEventListener('click', () => document.body.classList.toggle('liste-offen'));
+  $('#konten').addEventListener('click', (ev) => {
+    const b = ev.target instanceof Element ? ev.target.closest<HTMLButtonElement>('button[data-id]') : null;
+    const k = b?.dataset.id ? speicher.hole(b.dataset.id) : null;
+    if (k) oeffne(k);
+  });
+
+  const kopffelder: ReadonlyArray<readonly [string, 'nr' | 'st' | 'el' | 'fm']> = [
+    ['#f-nr', 'nr'],
+    ['#f-st', 'st'],
+    ['#f-el', 'el'],
+    ['#f-fm', 'fm'],
+  ];
+  for (const [sel, feld] of kopffelder) {
+    $<HTMLInputElement | HTMLTextAreaElement>(sel).addEventListener('input', (ev) => {
+      if (!aktuell) return;
+      aktuell[feld] = (ev.target as HTMLInputElement | HTMLTextAreaElement).value;
+      geaendert();
+    });
+  }
+
+  for (const sp of SPALTEN) {
+    const ol = $('#liste-' + sp);
+    ol.addEventListener('input', onEintragEingabe);
+    ol.addEventListener('click', onEintragKlick);
+  }
+  document.querySelectorAll<HTMLButtonElement>('[data-hinzu]').forEach((b) =>
+    b.addEventListener('click', () => {
+      const sp = b.dataset.hinzu;
+      if (istSpalte(sp)) void waehleZeichen(sp, null);
+    })
+  );
+
+  inp('#z-suche').addEventListener('input', entprellt(zeigeZeichen, 120));
+  $('#z-kategorie').addEventListener('change', () => void zeigeZeichen());
+  $('#z-raster').addEventListener('click', (ev) => {
+    const b = ev.target instanceof Element ? ev.target.closest<HTMLButtonElement>('button[data-id]') : null;
+    if (b?.dataset.id) zeichenGewaehlt(b.dataset.id);
+  });
+
+  $('#btn-pdf').addEventListener('click', () => aktuell && void pdf([aktuell]));
+  $('#btn-alle-pdf').addEventListener('click', () => void pdf(speicher.alle().sort(nachNummer)));
+  $('#btn-drucken').addEventListener('click', () => void drucken());
+  $('#btn-teilen').addEventListener('click', () => void teilen());
+  $('#btn-link-kopieren').addEventListener('click', async () => {
+    const feld = $<HTMLTextAreaElement>('#link');
+    try {
+      await navigator.clipboard.writeText(feld.value);
+    } catch {
+      feld.select();
+      document.execCommand('copy');
+    }
+    melde('Link kopiert.');
+  });
+  $('#btn-teilen-nativ').addEventListener('click', () => {
+    navigator
+      .share({ title: 'Schadenkonto ' + (aktuell?.nr ?? ''), url: $<HTMLTextAreaElement>('#link').value })
+      .catch(() => undefined);
+  });
+  $('#btn-qr-png').addEventListener('click', () => void qrPng());
+  $('#btn-kopie').addEventListener('click', () => {
+    if (!aktuell) return;
+    const k: Schadenkonto = structuredClone(aktuell);
+    k.id = speicher.neueId();
+    k.nr = speicher.naechsteNummer();
+    k.erstellt = new Date().toISOString();
+    speicher.speichere(k);
+    oeffne(k);
+    melde('Kopie als Nr. ' + k.nr + ' angelegt.');
+  });
+  $('#btn-loeschen').addEventListener('click', () => {
+    if (!aktuell || !confirm(`Schadenkonto Nr. ${aktuell.nr} endgültig löschen?`)) return;
+    speicher.loesche(aktuell.id);
+    const letztes = speicher.alle().pop();
+    if (letztes) oeffne(letztes);
+    else neu();
+  });
+  $('#btn-sicherung').addEventListener('click', () => {
+    herunterladen(
+      new Blob([speicher.sicherungJson()], { type: 'application/json' }),
+      'Schadenkonten_Sicherung_' + new Date().toISOString().slice(0, 10) + '.json'
+    );
+  });
+  inp('#datei-import').addEventListener('change', async (ev) => {
+    const feld = ev.target as HTMLInputElement;
+    const datei = feld.files?.[0];
+    feld.value = '';
+    if (!datei) return;
+    try {
+      const { neu: n, ersetzt } = speicher.sicherungEinlesen(await datei.text());
+      melde(`${n} neu, ${ersetzt} ersetzt.`);
+      zeigeListe();
+      const a = aktuell && speicher.hole(aktuell.id);
+      if (a) oeffne(a);
+    } catch (e) {
+      melde('Sicherung konnte nicht gelesen werden: ' + fehlerText(e), 6000);
+    }
+  });
+  const qrOpt = inp('#opt-qr-pdf');
+  qrOpt.checked = localStorage.getItem('tz-schadenkonten-qr-pdf') === '1';
+  qrOpt.addEventListener('change', () => localStorage.setItem('tz-schadenkonten-qr-pdf', qrOpt.checked ? '1' : '0'));
+  window.addEventListener('hashchange', () => void linkUebernehmen());
+}
+
+async function start(): Promise<void> {
+  verdrahten();
+  await Promise.all([
+    ladeKatalog(),
+    document.fonts.load("700 12px 'Roboto Slab'"),
+    document.fonts.load("400 12px 'Roboto Slab'"),
+  ]);
+  if (!(await linkUebernehmen())) {
+    const zuletzt = speicher.alle().sort((a, b) => (b.geaendert ?? '').localeCompare(a.geaendert ?? ''))[0];
+    if (zuletzt) oeffne(zuletzt);
+    else neu();
+  }
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    navigator.serviceWorker.register(import.meta.env.BASE_URL + 'sw.js').catch(() => undefined);
+  }
+}
+
+void start();

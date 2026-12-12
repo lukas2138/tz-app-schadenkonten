@@ -1,0 +1,21 @@
+{
+  "name": "tz-app-schadenkonten",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Schadenkonten (Lagekarte, A4) mit taktischen Zeichen erstellen – Daten bleiben lokal im Browser.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "jspdf": "^3.0.4",
+    "qrcode-generator": "^2.0.4"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2"
+  }
+}

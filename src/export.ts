@@ -1,27 +1,29 @@
-// PDF-Export, QR-Code und Druck
+// PDF-Export, QR-Code und Datei-Download
 
-import { blattSvg } from './blatt.js';
-import { linkFuer } from './codec.js';
+import { jsPDF } from 'jspdf';
+import qrcode from 'qrcode-generator';
+import { blattSvg } from './blatt';
+import { linkFuer } from './codec';
+import type { QrBausteine, Schadenkonto } from './typen';
+import schrift400 from './assets/fonts/roboto-slab-latin-400-normal.woff2?url';
+import schrift700 from './assets/fonts/roboto-slab-latin-700-normal.woff2?url';
 
-let schriftCache = null;
+let schriftCache: string | null = null;
 
-async function alsDataUrl(url) {
+async function alsDataUrl(url: string): Promise<string> {
   const b = await (await fetch(url)).blob();
   return new Promise((ok, fehler) => {
     const r = new FileReader();
-    r.onload = () => ok(r.result);
-    r.onerror = fehler;
+    r.onload = () => ok(String(r.result));
+    r.onerror = () => fehler(r.error);
     r.readAsDataURL(b);
   });
 }
 
 /** @font-face-Regeln mit eingebetteter Schrift – nötig, damit das Blatt als Bild korrekt gerendert wird. */
-export async function schriftCss() {
+export async function schriftCss(): Promise<string> {
   if (!schriftCache) {
-    const [r, b] = await Promise.all([
-      alsDataUrl('fonts/roboto-slab-latin-400-normal.woff2'),
-      alsDataUrl('fonts/roboto-slab-latin-700-normal.woff2'),
-    ]);
+    const [r, b] = await Promise.all([alsDataUrl(schrift400), alsDataUrl(schrift700)]);
     schriftCache =
       `@font-face{font-family:'Roboto Slab';font-weight:400;src:url(${r}) format('woff2');}` +
       `@font-face{font-family:'Roboto Slab';font-weight:700;src:url(${b}) format('woff2');}`;
@@ -29,9 +31,9 @@ export async function schriftCss() {
   return schriftCache;
 }
 
-/** QR-Code als SVG-Bausteine {viewBox, inhalt}. */
-export function qrBausteine(text) {
-  const qr = window.qrcode(0, 'L');
+/** QR-Code als SVG-Bausteine. */
+export function qrBausteine(text: string): QrBausteine {
+  const qr = qrcode(0, 'L');
   qr.addData(text, 'Byte');
   qr.make();
   const n = qr.getModuleCount();
@@ -49,30 +51,31 @@ export function qrBausteine(text) {
   };
 }
 
-export function qrSvg(text) {
+export function qrSvg(text: string): string {
   const b = qrBausteine(text);
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${b.viewBox}" width="100%" height="100%">${b.inhalt}</svg>`;
 }
 
-async function svgZuCanvas(svg, pxBreite) {
-  const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
+const warte = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
+
+async function svgZuCanvas(svg: string, pxBreite: number): Promise<HTMLCanvasElement> {
+  const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }));
   try {
     const img = new Image();
-    img.decoding = 'sync';
-    await new Promise((ok, fehler) => {
-      img.onload = ok;
+    await new Promise<void>((ok, fehler) => {
+      img.onload = () => ok();
       img.onerror = () => fehler(new Error('Blatt konnte nicht gerendert werden.'));
       img.src = url;
     });
-    if (img.decode) await img.decode().catch(() => {});
+    await img.decode().catch(() => undefined);
     const c = document.createElement('canvas');
     c.width = pxBreite;
     c.height = Math.round((pxBreite * 297) / 210);
     const ctx = c.getContext('2d');
+    if (!ctx) throw new Error('Canvas wird nicht unterstützt.');
     // Zweimal zeichnen: manche Browser laden eingebettete Schriften erst beim ersten Zeichnen.
     ctx.drawImage(img, 0, 0, c.width, c.height);
-    await new Promise((r) => setTimeout(r, 60));
+    await warte(60);
     ctx.fillStyle = '#fff';
     ctx.fillRect(0, 0, c.width, c.height);
     ctx.drawImage(img, 0, 0, c.width, c.height);
@@ -83,26 +86,27 @@ async function svgZuCanvas(svg, pxBreite) {
 }
 
 /** Erzeugt eine PDF (A4 hoch, eine Seite je Schadenkonto, 300 dpi). */
-export async function pdfErzeugen(konten, { qrImPdf = false } = {}) {
-  const { jsPDF } = window.jspdf;
+export async function pdfErzeugen(konten: Schadenkonto[], { qrImPdf = false } = {}): Promise<jsPDF> {
   const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true });
   const css = await schriftCss();
-  for (let i = 0; i < konten.length; i++) {
-    const k = konten[i];
+  for (const [i, k] of konten.entries()) {
     const qr = qrImPdf ? qrBausteine(await linkFuer(k)) : null;
     const { svg } = await blattSvg(k, { schriftCss: css, qr });
     const c = await svgZuCanvas(svg, 2480);
     if (i > 0) doc.addPage('a4', 'portrait');
     doc.addImage(c.toDataURL('image/png'), 'PNG', 0, 0, 210, 297, undefined, 'FAST');
   }
-  doc.setProperties({ title: konten.length === 1 ? dateiName(konten[0]) : 'Schadenkonten', creator: 'TZ-App Schadenkonten' });
+  const erstes = konten[0];
+  doc.setProperties({
+    title: konten.length === 1 && erstes ? dateiName(erstes) : 'Schadenkonten',
+    creator: 'TZ-App Schadenkonten',
+  });
   return doc;
 }
 
-export function dateiName(k) {
-  const teil = (s) =>
-    String(s || '')
-      .split(/\r?\n/)[0]
+export function dateiName(k: Schadenkonto): string {
+  const teil = (s: string): string =>
+    (s.split(/\r?\n/)[0] ?? '')
       .normalize('NFC')
       .replace(/[^\p{L}\p{N} ._-]+/gu, '')
       .trim()
@@ -111,7 +115,7 @@ export function dateiName(k) {
   return ['Schadenkonto', teil(k.nr), teil(k.st)].filter(Boolean).join('_');
 }
 
-export function herunterladen(blob, name) {
+export function herunterladen(blob: Blob, name: string): void {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = name;

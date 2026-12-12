@@ -33,18 +33,32 @@ alles läuft im Browser, kein Login, kein Server, keine Cloud.
 
 ## Aufbau
 
-Reine statische Seite ohne Build-Schritt – GitHub Pages liefert den `main`-Zweig direkt aus.
+TypeScript (strict) mit [Vite](https://vite.dev/). GitHub Actions baut bei jedem Push auf `main`
+und veröffentlicht `dist/` auf GitHub Pages (`.github/workflows/pages.yml`).
+In den Repository-Einstellungen muss unter *Settings → Pages → Source* „GitHub Actions“ gewählt sein.
 
 | Pfad | Inhalt |
 |---|---|
-| `index.html`, `css/app.css` | Oberfläche |
-| `js/blatt.js` | erzeugt das A4-Blatt als SVG; Rahmen, Kreis und Beschriftungen mit den Originalkoordinaten der Vorlage |
-| `js/codec.js` | Link-Kodierung (JSON → deflate-raw → base64url) |
-| `js/speicher.js` | lokale Ablage, Sicherung |
-| `js/export.js` | PDF (jsPDF), QR-Code (qrcode-generator) |
-| `js/zeichen.js` | Zeichenkatalog, Einbetten der SVG-Zeichen |
-| `zeichen/` | 888 taktische Zeichen als SVG + `index.json` |
-| `sw.js`, `manifest.webmanifest` | Offline/PWA |
+| `index.html`, `src/style.css` | Oberfläche |
+| `src/main.ts` | Bedienung, Zeichenauswahl, Liste |
+| `src/blatt.ts` | erzeugt das A4-Blatt als SVG; Rahmen, Kreis und Beschriftungen mit den Originalkoordinaten der Vorlage |
+| `src/typen.ts` | Datentypen und Normalisierung gespeicherter/importierter Daten |
+| `src/codec.ts` | Link-Kodierung (JSON → deflate-raw → base64url) |
+| `src/speicher.ts` | lokale Ablage, Sicherung |
+| `src/export.ts` | PDF (jsPDF), QR-Code (qrcode-generator) |
+| `src/zeichen.ts` | Zeichenkatalog, erlaubte Kategorien je Spalte, Einbetten der SVG-Zeichen |
+| `public/zeichen/` | 888 taktische Zeichen als SVG + `index.json` |
+| `public/sw.js`, `public/manifest.webmanifest` | Offline/PWA |
+
+### Entwickeln
+
+```bash
+npm ci
+npm run dev        # Entwicklungsserver
+npm run typecheck  # nur Typprüfung
+npm run build      # Typprüfung + Build nach dist/
+npm run preview    # gebaute Fassung lokal ansehen
+```
 
 ### Taktische Zeichen aktualisieren
 
@@ -53,12 +67,10 @@ Die Zeichen stammen aus [jonas-koeritz/Taktische-Zeichen](https://github.com/jon
 Farbschema `themes/default.json` erzeugt; die in jedes Zeichen eingebettete Schrift wurde entfernt, die App lädt
 Roboto Slab einmal zentral. Nicht übernommen: der Ordner `Schadenskonten` (Kartenzeichen).
 
-Lokal testen: `python3 -m http.server` im Repository und `http://localhost:8000` öffnen.
-
 ## Lizenzen
 
-- Taktische Zeichen: Jonas Köritz – Code CC BY 4.0, fertige Zeichen CC0 1.0 (`zeichen/LICENSE-Taktische-Zeichen.txt`)
-- jsPDF: MIT (`vendor/LICENSE-jspdf.txt`)
-- qrcode-generator (Kazuhiko Arase): MIT (Lizenzhinweis im Dateikopf von `vendor/qrcode.js`)
-- Roboto Slab: Apache 2.0 bzw. SIL OFL über Fontsource (`fonts/LICENSE-RobotoSlab.txt`)
+- Taktische Zeichen: Jonas Köritz – Code CC BY 4.0, fertige Zeichen CC0 1.0 (`public/zeichen/LICENSE-Taktische-Zeichen.txt`)
+- jsPDF: MIT (npm-Paket `jspdf`)
+- qrcode-generator (Kazuhiko Arase): MIT (npm-Paket `qrcode-generator`)
+- Roboto Slab: über Fontsource (`src/assets/fonts/LICENSE-RobotoSlab.txt`)
 - Layout nach der Vorlage „lagekarte_schadenkonto_a4“ (u. a. veröffentlicht vom THW OV Neuhof)

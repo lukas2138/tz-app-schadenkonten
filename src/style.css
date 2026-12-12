@@ -1,5 +1,5 @@
-@font-face { font-family: 'Roboto Slab'; font-weight: 400; font-display: swap; src: url(../fonts/roboto-slab-latin-400-normal.woff2) format('woff2'); }
-@font-face { font-family: 'Roboto Slab'; font-weight: 700; font-display: swap; src: url(../fonts/roboto-slab-latin-700-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Roboto Slab'; font-weight: 400; font-display: swap; src: url(./assets/fonts/roboto-slab-latin-400-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Roboto Slab'; font-weight: 700; font-display: swap; src: url(./assets/fonts/roboto-slab-latin-700-normal.woff2) format('woff2'); }
 
 :root {
   --blau: #003399;
