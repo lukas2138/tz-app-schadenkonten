@@ -5,7 +5,25 @@ const svgCache = new Map();
 let prefixZaehler = 0;
 
 // Spalte „Schäden“: nur diese Kategorien
-export const KATEGORIEN_SCHAEDEN = ['Schäden', 'Gefahren', 'Gebäude', 'Maßnahmen', 'Sonstiges'];
+export const KATEGORIEN_SCHAEDEN = ['Personen', 'Schäden', 'Gefahren', 'Gebäude', 'Maßnahmen', 'Sonstiges'];
+
+// aus „Personen“ nur die betroffenen Personen, keine Führungspersonen/Funktionen
+export const SCHAEDEN_PERSONEN = [
+  'Personen/Person',
+  'Personen/Verletzte_Person',
+  'Personen/Verschüttete_Person',
+  'Personen/Vermisste_Person',
+  'Personen/Tote_Person',
+  'Personen/Gerettete_Person',
+  'Personen/Zu_transportierende_Person',
+  'Personen/Transportierte_Person',
+];
+
+/** Darf das Zeichen in dieser Spalte angeboten werden? (zusätzlich zur Kategorie) */
+export function zeichenErlaubt(spalte, z) {
+  if (spalte === 's' && z.k === 'Personen') return SCHAEDEN_PERSONEN.includes(z.id);
+  return true;
+}
 
 // Spalte „Kräfte“: alles außer Schäden, Gefahren, Gebäude, Maßnahmen.
 // Die ersten Einträge stehen oben in der Auswahl, der Rest folgt unter „Weitere“.
@@ -33,7 +51,8 @@ export function istEinheit(id) {
   return k === 'Einheiten' || k.endsWith('_Einheiten');
 }
 
-export function kategorieName(k) {
+export function kategorieName(k, spalte) {
+  if (spalte === 's' && k === 'Personen') return 'Personen (betroffene)';
   return k.replace(/_/g, ' – ');
 }
 

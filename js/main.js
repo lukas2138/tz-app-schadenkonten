@@ -3,7 +3,7 @@ import { blattSvg, staerkeTeile } from './blatt.js';
 import { dekodieren, linkFuer, kompakt } from './codec.js';
 import { pdfErzeugen, dateiName, herunterladen, qrSvg } from './export.js';
 import {
-  ladeKatalog, zeichenUrl, zeichenName, kategorieName, kategorienFuer, istEinheit,
+  ladeKatalog, zeichenUrl, zeichenName, kategorieName, kategorienFuer, istEinheit, zeichenErlaubt,
 } from './zeichen.js';
 
 const $ = (s) => document.querySelector(s);
@@ -206,7 +206,7 @@ async function waehleZeichen(spalte, index) {
   const alleKat = [...new Set(katalog.map((z) => z.k))];
   const { oben, weitere } = kategorienFuer(spalte, alleKat);
   wahlZiel.erlaubt = [...oben, ...weitere];
-  const opt = (k) => `<option value="${esc(k)}">${esc(kategorieName(k))}</option>`;
+  const opt = (k) => `<option value="${esc(k)}">${esc(kategorieName(k, spalte))}</option>`;
   sel.innerHTML =
     `<option value="">Alle Kategorien</option>` +
     `<optgroup label="${spalte === 's' ? 'Für Schäden' : 'Für Kräfte'}">${oben.map(opt).join('')}</optgroup>` +
@@ -225,7 +225,7 @@ async function zeigeZeichen() {
   const begriffe = q.split(/\s+/).filter(Boolean);
   const erlaubt = (wahlZiel && wahlZiel.erlaubt) || [];
   let treffer = katalog.filter((z) => {
-    if (!erlaubt.includes(z.k)) return false;
+    if (!erlaubt.includes(z.k) || !zeichenErlaubt(wahlZiel.spalte, z)) return false;
     if (kat && z.k !== kat && !q) return false;
     const heu = (z.n + ' ' + z.id).toLowerCase().replace(/[_/]/g, ' ');
     return begriffe.every((b) => heu.includes(b));
@@ -241,7 +241,7 @@ async function zeigeZeichen() {
   $('#z-raster').innerHTML = treffer.length
     ? treffer
         .map(
-          (z) => `<button class="zeichen-wahl" data-id="${esc(z.id)}" title="${esc(z.n)} (${esc(kategorieName(z.k))})">
+          (z) => `<button class="zeichen-wahl" data-id="${esc(z.id)}" title="${esc(z.n)} (${esc(kategorieName(z.k, wahlZiel.spalte))})">
           <img src="${zeichenUrl(z.id)}" alt="" loading="lazy"><span>${esc(z.n)}</span></button>`
         )
         .join('')

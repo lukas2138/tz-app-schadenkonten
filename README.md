@@ -13,7 +13,8 @@ alles läuft im Browser, kein Login, kein Server, keine Cloud.
   Neue Schadenkonten bekommen automatisch die nächste freie Nummer (änderbar).
 - **Startseite** (⌂ Start): öffnet jederzeit ein leeres Schadenkonto (ein vorhandenes leeres wird wiederverwendet).
 - **Spalten „Schäden“ und „Kräfte“** mit taktischen Zeichen, per Suche und Kategorie zusammenklicken.
-  - Schäden: Kategorien Schäden, Gefahren, Gebäude, Maßnahmen, Sonstiges
+  - Schäden: Kategorien Schäden, Gefahren, Gebäude, Maßnahmen, Sonstiges sowie aus „Personen“ nur betroffene
+    Personen (Person, Verletzte, Verschüttete, Vermisste, Tote, Gerettete, Zu transportierende, Transportierte)
   - Kräfte: alle Kategorien außer Schäden, Gefahren, Gebäude, Maßnahmen
   - je Zeichen **Anzahl** und **Freitext**
   - bei Kräften zusätzlich **Stärke nach DV 102**: Führer / Unterführer / Helfer, die Gesamtstärke
