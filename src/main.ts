@@ -1,4 +1,5 @@
 import './style.css';
+import './thema';
 import * as speicher from './speicher';
 import { blattSvg, staerkeTeile } from './blatt';
 import { dekodieren, linkFuer, kompakt, ausLinkLesen, sicherungsLinks } from './codec';

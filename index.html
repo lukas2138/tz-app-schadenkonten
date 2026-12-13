@@ -6,6 +6,7 @@
   <title>Schadenkonten – TZ-App</title>
   <meta name="description" content="Schadenkonten (Lagekarte, A4) mit taktischen Zeichen erstellen – Daten bleiben lokal im Browser.">
   <meta name="theme-color" content="#003399">
+  <script>try{var t=localStorage.getItem('tz-thema');if(t==='hell'||t==='dunkel')document.documentElement.dataset.thema=t}catch(e){}</script>
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
   <script type="module" src="/src/main.ts"></script>
@@ -15,8 +16,10 @@
     <button class="nur-mobil knopf-flach" id="btn-liste" aria-label="Liste anzeigen">☰</button>
     <a class="knopf-start" id="btn-apps" href="https://lukas2138.github.io/tz-app-startseite/" title="Zur Übersicht aller TZ-Apps">←&nbsp;<span class="nur-breit">Alle </span>Apps</a>
     <button class="knopf-start" id="btn-start" title="Startseite – alle Schadenkonten löschen und neu beginnen">⌂&nbsp;Start</button>
+    <a class="knopf-start" id="btn-anleitung" href="anleitung.html" title="Anleitung: Nutzung und Möglichkeiten der App"><span class="nur-breit">Anleitung</span><span class="nur-schmal">?</span></a>
     <h1>Schadenkonten</h1>
     <span class="kopf-hinweis">Daten bleiben lokal auf diesem Gerät</span>
+    <button class="knopf-start" id="btn-thema" type="button"><span class="thema-symbol" data-thema-symbol></span><span class="nur-breit">&nbsp;Darstellung: <span data-thema-text>Automatisch</span></span></button>
     <button class="knopf primaer" id="btn-neu"><span class="nur-breit">+ Neues Schadenkonto</span><span class="nur-schmal">+ Neu</span></button>
   </header>
 
@@ -181,6 +184,7 @@
     Taktische Zeichen: <a href="https://github.com/jonas-koeritz/Taktische-Zeichen" target="_blank" rel="noopener">Jonas Köritz – Taktische-Zeichen</a> (taktische-zeichen.org), CC0 / CC BY 4.0 ·
     Layout nach Vorlage „Lagekarte – Schadenskonto“ ·
     <a href="https://github.com/lukas2138/tz-app-schadenkonten" target="_blank" rel="noopener">Quellcode</a> ·
+    <a href="anleitung.html">Anleitung</a> ·
     <a href="impressum.html">Impressum</a>
   </footer>
 </body>

@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Anleitung – Schadenkonten</title>
+  <meta name="theme-color" content="#003399">
+  <script>try{var t=localStorage.getItem('tz-thema');if(t==='hell'||t==='dunkel')document.documentElement.dataset.thema=t}catch(e){}</script>
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/src/style.css">
+  <script type="module" src="/src/thema.ts"></script>
+</head>
+<body class="textdruck">
+  <!--
+    PFLEGEHINWEIS: Diese Anleitung beschreibt den aktuellen Stand der App.
+    Bei JEDER Änderung an Funktionen, Bedienung, Knöpfen, Texten, PDF-Ausgabe, Sicherung oder Weitergabe
+    ist diese Datei im selben Commit mit anzupassen (siehe CLAUDE.md). Der Test test/anleitung.test.ts
+    prüft, dass jeder Knopf der App hier vorkommt.
+  -->
+  <header class="kopf">
+    <a class="knopf-start" href="./">←&nbsp;Zur App</a>
+    <a class="knopf-start nur-breit" href="https://lukas2138.github.io/tz-app-startseite/">Alle Apps</a>
+    <h1>Anleitung</h1>
+    <span style="margin-left:auto"></span>
+    <button class="knopf-start" id="btn-thema" type="button"><span class="thema-symbol" data-thema-symbol></span><span class="nur-breit">&nbsp;Darstellung: <span data-thema-text>Automatisch</span></span></button>
+    <button class="knopf-start" type="button" onclick="window.print()">⎙<span class="nur-breit">&nbsp;Drucken</span></button>
+  </header>
+
+  <main class="textseite anleitung">
+    <section class="karte">
+      <h2>Inhalt</h2>
+      <ol class="inhalt">
+        <li><a href="#ueberblick">Überblick</a></li>
+        <li><a href="#anlegen">Schadenkonto anlegen, Kopf ausfüllen</a></li>
+        <li><a href="#schaeden">Schäden eintragen</a></li>
+        <li><a href="#kraefte">Kräfte eintragen</a></li>
+        <li><a href="#blatt">Das Blatt (Vorschau)</a></li>
+        <li><a href="#pdf">PDF und Drucken</a></li>
+        <li><a href="#weitergabe">Link &amp; QR-Code – weitergeben</a></li>
+        <li><a href="#liste">Liste, Duplizieren, Löschen, Start</a></li>
+        <li><a href="#sicherung">Sichern und Einlesen (Datei, QR-Code)</a></li>
+        <li><a href="#darstellung">Darstellung hell/dunkel</a></li>
+        <li><a href="#wichtig">Wichtig zu wissen</a></li>
+      </ol>
+    </section>
+
+    <section class="karte" id="ueberblick">
+      <h2>1. Überblick</h2>
+      <p>Mit der App werden <strong>Schadenkonten</strong> für die Lagekarte erstellt – ein A4-Blatt nach der Vorlage
+        „Lagekarte – Schadenskonto“: oben links das rote Feld mit der <em>Nummer im Kreis</em>, rechts daneben
+        <em>Schadenstelle</em>, <em>Einsatzleiter</em> und <em>Fm-Verbindung</em>, darunter die Spalten
+        <em>Schäden</em> und <em>Kräfte</em> mit taktischen Zeichen.</p>
+      <ul>
+        <li>Alle Daten bleiben <strong>lokal auf dem Gerät</strong> im Browser – kein Login, kein Server. Jede Eingabe wird sofort gespeichert.</li>
+        <li>Die App funktioniert nach dem ersten Aufruf auch <strong>ohne Internet</strong> und lässt sich über das Browser-Menü
+          („Zum Startbildschirm hinzufügen“ bzw. „App installieren“) wie eine App installieren.</li>
+        <li>Die taktischen Zeichen stammen von <a href="https://taktische-zeichen.org/" target="_blank" rel="noopener">taktische-zeichen.org</a>.</li>
+      </ul>
+    </section>
+
+    <section class="karte" id="anlegen">
+      <h2>2. Schadenkonto anlegen, Kopf ausfüllen</h2>
+      <ul>
+        <li><strong>„+ Neues Schadenkonto“</strong> (auf dem Handy „+ Neu“) legt ein leeres Schadenkonto an. Es bekommt automatisch
+          die <strong>nächste freie Nummer</strong>.</li>
+        <li><strong>Nr. (im roten Kreis)</strong>: die Hochzählung des Schadenkontos; sie steht weiß im roten Kreis und lässt sich ändern.</li>
+        <li><strong>Schadenstelle</strong>: Die erste Zeile steht im Feld „Schadenstelle“, weitere Zeilen (oder zu langer Text) im
+          Feld darunter.</li>
+        <li><strong>Einsatzleiter</strong> und <strong>Fm-Verbindung</strong>: freier Text.</li>
+        <li>Zu lange Texte werden auf dem Blatt kleiner geschrieben bzw. gekürzt.</li>
+      </ul>
+    </section>
+
+    <section class="karte" id="schaeden">
+      <h2>3. Schäden eintragen</h2>
+      <ul>
+        <li><strong>„+ Zeichen“</strong> bei „Schäden“ öffnet die Zeichenauswahl. Oben suchen (z.&nbsp;B. „Verletzte“, „Gas“) oder
+          eine Kategorie wählen: <em>Personen (betroffene)</em>, <em>Schäden</em>, <em>Gefahren</em>, <em>Gebäude</em>,
+          <em>Maßnahmen</em>, <em>Sonstiges</em>. Ein Klick auf das Zeichen übernimmt es.</li>
+        <li>Bei den Personen gibt es nur betroffene Personen (Person, Verletzte, Verschüttete, Vermisste, Tote, Gerettete,
+          Zu transportierende, Transportierte Person) – Führungspersonen gehören zu den Kräften.</li>
+        <li>Je Zeichen: <strong>Anzahl</strong> (steht fett rechts neben dem Zeichen, z.&nbsp;B. Zahl der Verletzten) und
+          <strong>Text</strong> (optional).</li>
+        <li>Auf das Zeichen links im Eintrag tippen, um es zu <strong>ändern</strong>. ▲ / ▼ verschieben den Eintrag,
+          ✕ entfernt ihn.</li>
+      </ul>
+    </section>
+
+    <section class="karte" id="kraefte">
+      <h2>4. Kräfte eintragen</h2>
+      <ul>
+        <li><strong>„+ Zeichen“</strong> bei „Kräfte“: Einheiten, Fahrzeuge, Personen und Führungsstellen von THW, Feuerwehr,
+          Rettungsdienst, Katastrophenschutz, Polizei u.&nbsp;a. (keine Schadens-, Gefahren-, Gebäude- oder Maßnahmenzeichen).</li>
+        <li><strong>Stärke nach DV 102</strong>: Führer (F), Unterführer (UF), Helfer (H) eintragen – die Gesamtstärke wird
+          berechnet. Auf dem Blatt steht sie unter dem Zeichen als <strong>F/UF/H=<u>Gesamt</u></strong>, z.&nbsp;B. 0/1/8=<u>9</u>,
+          die Gesamtstärke unterstrichen.</li>
+        <li><strong>Funkrufname</strong>: Bei Einheiten erscheint ein zusätzliches Feld. Der Funkrufname steht fett neben dem Zeichen,
+          darunter der Text.</li>
+        <li>Anzahl, Text, Ändern, ▲ / ▼ und ✕ wie bei den Schäden.</li>
+      </ul>
+    </section>
+
+    <section class="karte" id="blatt">
+      <h2>5. Das Blatt (Vorschau)</h2>
+      <ul>
+        <li>Rechts (auf schmalen Bildschirmen darunter) zeigt die Vorschau das Blatt genau so, wie es gedruckt wird.</li>
+        <li>Die Zeichen werden so groß wie möglich dargestellt. Bei vielen Einträgen werden sie kleiner, bei sehr vielen
+          wird die Spalte zweispaltig.</li>
+        <li>Passt nicht alles auf das Blatt, erscheint unter der Vorschau ein Hinweis – dann Einträge kürzen oder auf ein
+          weiteres Schadenkonto verteilen.</li>
+        <li>Ist der QR-Code eingeschaltet (siehe 6.), steht er unten rechts in der Spalte „Kräfte“; die Einträge lassen
+          dort Platz frei.</li>
+      </ul>
+    </section>
+
+    <section class="karte" id="pdf">
+      <h2>6. PDF und Drucken</h2>
+      <ul>
+        <li><strong>„PDF exportieren“</strong> speichert das geöffnete Schadenkonto als PDF (A4 hoch, 300 dpi).</li>
+        <li><strong>„Drucken“</strong> öffnet den Druckdialog des Browsers (A4, randlos). Über „Als PDF speichern“ entsteht dort
+          eine PDF in Vektorqualität.</li>
+        <li><strong>„QR-Code unten rechts auf PDF und Ausdruck“</strong> (Standard: an) setzt einen QR-Code mit dem kompletten
+          Schadenkonto auf das Blatt. Seine Größe richtet sich nach der Datenmenge (16–34&nbsp;mm), damit er auch ausgedruckt
+          mit dem Handy lesbar bleibt. Die Wahl bleibt auf dem Gerät gespeichert.</li>
+        <li><strong>„⤓ Alle als PDF“</strong> (in der Liste) speichert alle Schadenkonten in einer PDF – eine Seite je Schadenkonto.</li>
+        <li>PDF und Ausdruck sind immer schwarz auf weiß, auch im dunklen Layout.</li>
+      </ul>
+    </section>
+
+    <section class="karte" id="weitergabe">
+      <h2>7. Link &amp; QR-Code – weitergeben</h2>
+      <ul>
+        <li><strong>„Link &amp; QR-Code“</strong> zeigt einen Link und einen QR-Code, die das <strong>komplette Schadenkonto</strong>
+          enthalten. Die Daten stehen im Link hinter dem „#“ und werden nicht an einen Server übertragen.</li>
+        <li><strong>„Link kopieren“</strong> legt den Link in die Zwischenablage, <strong>„Teilen …“</strong> (nur wo der Browser
+          es anbietet, z.&nbsp;B. auf dem Handy) öffnet das Teilen-Menü, <strong>„QR-Code als PNG“</strong> speichert den Code als Bild.</li>
+        <li>Wer den Link öffnet oder den QR-Code mit der Kamera-App scannt, bekommt das Schadenkonto in seine Liste übernommen.
+          Gibt es dort schon eine andere Fassung desselben Schadenkontos, fragt die App: <em>OK</em> ersetzt die Fassung auf dem Gerät,
+          <em>Abbrechen</em> speichert den Link als Kopie.</li>
+        <li>Ist ein Schadenkonto zu umfangreich für einen QR-Code, funktioniert der Link trotzdem.</li>
+      </ul>
+    </section>
+
+    <section class="karte" id="liste">
+      <h2>8. Liste, Duplizieren, Löschen, Start</h2>
+      <ul>
+        <li>Links (auf dem Handy über <strong>☰</strong>) stehen alle Schadenkonten auf dem Gerät, sortiert nach Nummer;
+          antippen zum Öffnen.</li>
+        <li><strong>„Duplizieren“</strong> legt eine Kopie des geöffneten Schadenkontos mit der nächsten freien Nummer an.</li>
+        <li><strong>„Löschen“</strong> entfernt das geöffnete Schadenkonto nach Rückfrage von diesem Gerät.</li>
+        <li><strong>„⌂ Start“</strong> beginnt neu: <strong>alle</strong> Schadenkonten auf dem Gerät werden gelöscht, danach gibt es
+          ein leeres Schadenkonto Nr.&nbsp;1. Sind Schadenkonten mit Inhalt vorhanden, öffnet sich vorher ein Dialog mit
+          <strong>„Sicherung als Datei“</strong>, <strong>„Sicherung als QR-Code“</strong> und <strong>„Alle als PDF“</strong>;
+          danach <strong>„Abbrechen“</strong> oder <strong>„Alle löschen und neu beginnen“</strong>.</li>
+        <li><strong>„← Alle Apps“</strong> führt zur Übersicht der TZ-Apps, <strong>„Anleitung“</strong> (auf dem Handy „?“)
+          zu dieser Seite.</li>
+      </ul>
+    </section>
+
+    <section class="karte" id="sicherung">
+      <h2>9. Sichern und Einlesen (Datei, QR-Code)</h2>
+      <p>In der Liste unter <strong>„Sicherung“</strong>:</p>
+      <ul>
+        <li><strong>„⤓ Sicherung als Datei“</strong> speichert alle Schadenkonten in einer Datei (JSON) mit Datum und Uhrzeit im Namen.</li>
+        <li><strong>„▦ Sicherung als QR-Code“</strong> zeigt alle Schadenkonten mit Inhalt als QR-Code. Passt nicht alles in einen gut
+          lesbaren Code, wird die Sicherung auf mehrere Codes verteilt (‹ › zum Blättern). <strong>„Als PNG“</strong> speichert
+          den angezeigten Code, <strong>„Alle Codes als PDF“</strong> alle Codes zum Ausdrucken (ein Code je Seite).</li>
+        <li><strong>„⤒ Datei einlesen“</strong> liest eine Sicherungsdatei ein.</li>
+        <li><strong>„▦ QR-Code einlesen“</strong> liest QR-Codes:
+          <ul>
+            <li>mit der Kamera – sie startet automatisch (<strong>„Kamera starten“</strong> / „Kamera stoppen“); der Browser fragt
+              einmal nach der Erlaubnis;</li>
+            <li>oder über <strong>„Foto/Bild wählen“</strong> aus einem Foto, Screenshot oder Scan (mehrere Bilder auf einmal möglich).</li>
+          </ul>
+          Gelesen werden Sicherungs-Codes, die Codes aus „Link &amp; QR-Code“ und die QR-Codes auf ausgedruckten Schadenkonten.
+          Mehrere Codes nacheinander scannen; doppelte zählen nur einmal. Die Liste zeigt je Schadenkonto <em>neu</em> oder
+          <em>wird wiederhergestellt</em>; <strong>„Übernehmen“</strong> (z.&nbsp;B. „3 übernehmen“) schließt ab.</li>
+        <li>Beim Einlesen gilt: Ein Schadenkonto, das es auf dem Gerät schon gibt, wird <strong>wiederhergestellt</strong>
+          (die Fassung auf dem Gerät wird ersetzt); alle anderen kommen <strong>zusätzlich</strong> dazu.</li>
+        <li>Wird ein Sicherungs-Code mit der normalen Kamera-App geöffnet, übernimmt die App die Schadenkonten ebenfalls.</li>
+      </ul>
+    </section>
+
+    <section class="karte" id="darstellung">
+      <h2>10. Darstellung hell/dunkel</h2>
+      <p>Oben im Kopf schaltet der Knopf <strong>„Darstellung: Automatisch“</strong> (auf dem Handy nur das Symbol: halber Kreis / Sonne / Mond)
+        bei jedem Tippen weiter: <strong>Automatisch → Hell → Dunkel</strong> → Automatisch …</p>
+      <ul>
+        <li><strong>Automatisch</strong> (Standard) übernimmt die Systemeinstellung des Geräts bzw. Browsers – ist dort der
+          Dunkelmodus an, erscheint die App dunkel.</li>
+        <li><strong>Hell</strong> und <strong>Dunkel</strong> gelten fest, unabhängig von der Systemeinstellung.</li>
+        <li>Die Wahl bleibt auf dem Gerät gespeichert und gilt für App, Anleitung und Impressum – und für die anderen TZ-Apps.</li>
+        <li>Blatt-Vorschau, taktische Zeichen, QR-Codes, PDF und Ausdruck bleiben immer schwarz auf weiß.</li>
+      </ul>
+    </section>
+
+    <section class="karte" id="wichtig">
+      <h2>11. Wichtig zu wissen</h2>
+      <ul>
+        <li>Die Daten liegen <strong>nur im Browser dieses Geräts</strong>. Werden die Browserdaten bzw. „Websitedaten“
+          gelöscht oder wird im privaten Modus gearbeitet, sind sie weg. Deshalb regelmäßig sichern (Datei, QR-Code oder PDF).</li>
+        <li>Die App läuft in aktuellen Versionen von Chrome, Edge, Firefox und Safari. Für die Kamera braucht der Browser die Erlaubnis;
+          ohne Kamera geht das Einlesen über „Foto/Bild wählen“.</li>
+        <li>Nach einer Aktualisierung der App zeigt der Browser beim ersten Aufruf unter Umständen noch die vorige Fassung;
+          nach erneutem Laden erscheint die neue.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="fuss">
+    <a href="./">Schadenkonten</a> ·
+    <a href="https://github.com/lukas2138/tz-app-schadenkonten" target="_blank" rel="noopener">Quellcode</a> ·
+    <a href="impressum.html">Impressum</a>
+  </footer>
+</body>
+</html>

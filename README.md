@@ -33,6 +33,10 @@ alles läuft im Browser, kein Login, kein Server, keine Cloud.
   - als **QR-Code** (`#b=…`, bei vielen Schadenkonten auf mehrere Codes verteilt; als PNG oder PDF speicherbar)
   - **QR-Code einlesen** per Kamera oder aus Foto/Screenshot – mehrere Codes nacheinander, auch die QR-Codes
     einzelner Schadenkonten und ausgedruckter Blätter. Gleiche Kennung → wiederhergestellt, sonst zusätzlich angelegt.
+- **Darstellung hell/dunkel**: Automatisch (Systemeinstellung) → Hell → Dunkel; Wahl gilt für alle TZ-Apps auf dem Gerät
+  (Speicherschlüssel `tz-thema`, wie tz-app-einsatztagebuch). Blatt, PDF und Ausdruck bleiben schwarz auf weiß.
+- **Anleitung** (`anleitung.html`, Knopf „Anleitung“ bzw. „?“) mit allen Funktionen – wird bei jeder Änderung mitgepflegt
+  (siehe `CLAUDE.md`, geprüft durch `test/anleitung.test.ts`).
 - **Offline-fähig** (Service Worker), installierbar als PWA
 
 ## Aufbau
@@ -44,7 +48,9 @@ In den Repository-Einstellungen muss unter *Settings → Pages → Source* „Gi
 | Pfad | Inhalt |
 |---|---|
 | `index.html`, `src/style.css` | Oberfläche |
-| `impressum.html` | Impressum |
+| `anleitung.html`, `impressum.html` | Anleitung, Impressum |
+| `src/thema.ts` | Umschaltung hell/dunkel |
+| `test/` | Tests (Vitest), u. a. Anleitung vollständig |
 | `src/main.ts` | Bedienung, Zeichenauswahl, Liste |
 | `src/blatt.ts` | erzeugt das A4-Blatt als SVG; Rahmen, Kreis und Beschriftungen mit den Originalkoordinaten der Vorlage |
 | `src/typen.ts` | Datentypen und Normalisierung gespeicherter/importierter Daten |
@@ -62,7 +68,8 @@ In den Repository-Einstellungen muss unter *Settings → Pages → Source* „Gi
 npm ci
 npm run dev        # Entwicklungsserver
 npm run typecheck  # nur Typprüfung
-npm run build      # Typprüfung + Build nach dist/
+npm test           # Tests (Vitest)
+npm run build      # Typprüfung + Tests + Build nach dist/
 npm run preview    # gebaute Fassung lokal ansehen
 ```
 
