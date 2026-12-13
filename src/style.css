@@ -110,6 +110,7 @@ h2 { font-size: 1rem; }
 
 .druckblatt { display: none; }
 .nur-mobil { display: none; }
+.nur-schmal { display: none; }
 
 @media (max-width: 1150px) {
   .raster { grid-template-columns: 220px 1fr; }
@@ -126,6 +127,7 @@ h2 { font-size: 1rem; }
   .kopf { gap: .5rem; }
   .kopf h1 { margin-right: auto; font-size: 1rem; }
   .nur-breit { display: none; }
+  .nur-schmal { display: inline; }
   .liste { display: none; position: static; max-height: none; }
   body.liste-offen .liste { display: block; }
 }
@@ -137,3 +139,10 @@ h2 { font-size: 1rem; }
   .druckblatt svg { width: 210mm; height: 297mm; display: block; }
   body { background: #fff; }
 }
+
+/* Impressum */
+.textseite { width: 100%; max-width: 46rem; margin: 1.5rem auto; padding: 0 1rem; flex: 1; }
+.textseite .karte { line-height: 1.6; }
+.textseite h2 { margin: 0 0 .5rem; }
+.textseite a { color: var(--blau); }
+.kopf a.knopf-start { text-decoration: none; }

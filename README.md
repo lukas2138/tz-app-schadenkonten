@@ -11,7 +11,7 @@ alles läuft im Browser, kein Login, kein Server, keine Cloud.
 - **Kopf wie Vorlage „Lagekarte – Schadenskonto“**: rotes Feld mit Kreis und **Nummer (Hochzählung)**,
   Felder *Schadenstelle* (2 Zeilen), *Einsatzleiter*, *Fm-Verbindung* – jeweils Freitext.
   Neue Schadenkonten bekommen automatisch die nächste freie Nummer (änderbar).
-- **Startseite** (⌂ Start): öffnet jederzeit ein leeres Schadenkonto (ein vorhandenes leeres wird wiederverwendet).
+- **Start** (⌂): löscht nach Rückfrage alle bisherigen Schadenkonten auf dem Gerät und beginnt mit einem leeren Schadenkonto Nr. 1.
 - **Spalten „Schäden“ und „Kräfte“** mit taktischen Zeichen, per Suche und Kategorie zusammenklicken.
   - Schäden: Kategorien Schäden, Gefahren, Gebäude, Maßnahmen, Sonstiges sowie aus „Personen“ nur betroffene
     Personen (Person, Verletzte, Verschüttete, Vermisste, Tote, Gerettete, Zu transportierende, Transportierte)
@@ -40,6 +40,7 @@ In den Repository-Einstellungen muss unter *Settings → Pages → Source* „Gi
 | Pfad | Inhalt |
 |---|---|
 | `index.html`, `src/style.css` | Oberfläche |
+| `impressum.html` | Impressum |
 | `src/main.ts` | Bedienung, Zeichenauswahl, Liste |
 | `src/blatt.ts` | erzeugt das A4-Blatt als SVG; Rahmen, Kreis und Beschriftungen mit den Originalkoordinaten der Vorlage |
 | `src/typen.ts` | Datentypen und Normalisierung gespeicherter/importierter Daten |

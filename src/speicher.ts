@@ -39,6 +39,11 @@ export function loesche(id: string): void {
   schreibe(alle().filter((k) => k.id !== id));
 }
 
+/** Löscht alle lokal gespeicherten Schadenkonten. */
+export function alleLoeschen(): void {
+  schreibe([]);
+}
+
 export function naechsteNummer(): string {
   const zahlen = alle()
     .map((k) => parseInt(k.nr.replace(/\D+/g, ''), 10))

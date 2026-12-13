@@ -72,6 +72,7 @@ function zeigeListe(): void {
 }
 
 function oeffne(k: Schadenkonto): void {
+  sichern();
   aktuell = k;
   inp('#f-nr').value = k.nr;
   $<HTMLTextAreaElement>('#f-st').value = k.st;
@@ -87,27 +88,51 @@ function istLeer(k: Schadenkonto): boolean {
   return !k.st && !k.el && !k.fm && !k.s.length && !k.k.length;
 }
 
-/** Startseite: ein leeres Schadenkonto öffnen (ein vorhandenes leeres wird wiederverwendet). */
+/**
+ * Startseite: alle bisherigen Schadenkonten löschen und mit einem leeren Schadenkonto Nr. 1 beginnen.
+ * Sind Schadenkonten mit Inhalt vorhanden, wird vorher nachgefragt.
+ */
 function startseite(): void {
+  sichern();
+  const mitInhalt = speicher.alle().filter((k) => !istLeer(k)).length;
+  if (
+    mitInhalt > 0 &&
+    !confirm(
+      `Neu beginnen?\n\nAlle bisherigen Schadenkonten auf diesem Gerät werden gelöscht (${mitInhalt} mit Inhalt). ` +
+        'Das lässt sich nicht rückgängig machen – vorher ggf. „Alle als PDF“ oder „Sicherung speichern“ nutzen.'
+    )
+  )
+    return;
   document.querySelectorAll<HTMLDialogElement>('dialog[open]').forEach((d) => d.close());
   history.replaceState(null, '', location.pathname + location.search);
-  const leeres = speicher.alle().filter(istLeer).pop();
-  if (leeres) oeffne(leeres);
-  else neu();
+  speicher.alleLoeschen();
+  ungespeichert = null;
+  aktuell = null;
+  neu();
   window.scrollTo({ top: 0, behavior: 'smooth' });
-  $('#f-st').focus({ preventScroll: true });
+  if (mitInhalt > 0) melde('Alle bisherigen Schadenkonten gelöscht.');
 }
 
 function neu(): void {
+  sichern();
   const k = speicher.leer(speicher.naechsteNummer());
   speicher.speichere(k);
   oeffne(k);
   $('#f-st').focus();
 }
 
+/** Konto mit noch nicht gespeicherten Änderungen (Speichern ist entprellt). */
+let ungespeichert: Schadenkonto | null = null;
+
+/** Offene Änderungen sofort speichern – vor jedem Wechsel, Löschen oder Export. */
+function sichern(): void {
+  if (!ungespeichert) return;
+  speicher.speichere(ungespeichert);
+  ungespeichert = null;
+}
+
 const speichernSpaeter = entprellt(() => {
-  if (!aktuell) return;
-  speicher.speichere(aktuell);
+  sichern();
   zeigeListe();
 }, 300);
 
@@ -119,6 +144,7 @@ const vorschau = entprellt(async () => {
 }, 120);
 
 function geaendert(): void {
+  ungespeichert = aktuell;
   speichernSpaeter();
   vorschau();
 }
@@ -461,7 +487,10 @@ function verdrahten(): void {
   });
 
   $('#btn-pdf').addEventListener('click', () => aktuell && void pdf([aktuell]));
-  $('#btn-alle-pdf').addEventListener('click', () => void pdf(speicher.alle().sort(nachNummer)));
+  $('#btn-alle-pdf').addEventListener('click', () => {
+    sichern();
+    void pdf(speicher.alle().sort(nachNummer));
+  });
   $('#btn-drucken').addEventListener('click', () => void drucken());
   $('#btn-teilen').addEventListener('click', () => void teilen());
   $('#btn-link-kopieren').addEventListener('click', async () => {
@@ -492,12 +521,15 @@ function verdrahten(): void {
   });
   $('#btn-loeschen').addEventListener('click', () => {
     if (!aktuell || !confirm(`Schadenkonto Nr. ${aktuell.nr} endgültig löschen?`)) return;
+    ungespeichert = null;
     speicher.loesche(aktuell.id);
+    aktuell = null;
     const letztes = speicher.alle().pop();
     if (letztes) oeffne(letztes);
     else neu();
   });
   $('#btn-sicherung').addEventListener('click', () => {
+    sichern();
     herunterladen(
       new Blob([speicher.sicherungJson()], { type: 'application/json' }),
       'Schadenkonten_Sicherung_' + new Date().toISOString().slice(0, 10) + '.json'
@@ -522,6 +554,11 @@ function verdrahten(): void {
   qrOpt.checked = localStorage.getItem('tz-schadenkonten-qr-pdf') === '1';
   qrOpt.addEventListener('change', () => localStorage.setItem('tz-schadenkonten-qr-pdf', qrOpt.checked ? '1' : '0'));
   window.addEventListener('hashchange', () => void linkUebernehmen());
+  // beim Schließen/Wechseln des Tabs nichts verlieren
+  window.addEventListener('pagehide', sichern);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') sichern();
+  });
 }
 
 async function start(): Promise<void> {
