@@ -45,6 +45,13 @@ h2 { font-size: 1rem; }
 .liste-text { display: grid; min-width: 0; }
 .liste-text strong { font-size: .85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .liste-text small { color: var(--grau); font-size: .75rem; }
+.liste-aktionen h3 { font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; color: var(--grau); margin: .5rem 0 0; }
+.liste-aktionen .hinweis { margin: 0; }
+.start-sicherung { display: flex; gap: .5rem; flex-wrap: wrap; }
+.dialog-fuss { justify-content: flex-end; border-top: 1px solid var(--linie); padding-top: .7rem; }
+.knopf.gefahr-voll { background: var(--rot); border-color: var(--rot); color: #fff; }
+.erfolg { color: #15803d; font-size: .9rem; margin: 0; }
+.dialog p { margin: 0; }
 .liste-aktionen { display: grid; gap: .4rem; border-top: 1px solid var(--linie); padding-top: .6rem; }
 .leer { color: var(--grau); font-size: .85rem; list-style: none; }
 

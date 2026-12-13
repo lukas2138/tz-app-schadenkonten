@@ -89,28 +89,43 @@ function istLeer(k: Schadenkonto): boolean {
 }
 
 /**
- * Startseite: alle bisherigen Schadenkonten löschen und mit einem leeren Schadenkonto Nr. 1 beginnen.
- * Sind Schadenkonten mit Inhalt vorhanden, wird vorher nachgefragt.
+ * Start: alle bisherigen Schadenkonten löschen und mit einem leeren Schadenkonto Nr. 1 beginnen.
+ * Sind Schadenkonten mit Inhalt vorhanden, öffnet sich vorher ein Dialog mit Sicherungsmöglichkeit.
  */
 function startseite(): void {
   sichern();
   const mitInhalt = speicher.alle().filter((k) => !istLeer(k)).length;
-  if (
-    mitInhalt > 0 &&
-    !confirm(
-      `Neu beginnen?\n\nAlle bisherigen Schadenkonten auf diesem Gerät werden gelöscht (${mitInhalt} mit Inhalt). ` +
-        'Das lässt sich nicht rückgängig machen – vorher ggf. „Alle als PDF“ oder „Sicherung speichern“ nutzen.'
-    )
-  )
+  if (mitInhalt === 0) {
+    neuBeginnen();
     return;
+  }
+  $('#start-anzahl').textContent = mitInhalt === 1 ? '1 Schadenkonto mit Inhalt' : `${mitInhalt} Schadenkonten mit Inhalt`;
+  $('#start-gesichert').hidden = true;
   document.querySelectorAll<HTMLDialogElement>('dialog[open]').forEach((d) => d.close());
+  $<HTMLDialogElement>('#dlg-start').showModal();
+}
+
+function neuBeginnen(): void {
+  $<HTMLDialogElement>('#dlg-start').close();
   history.replaceState(null, '', location.pathname + location.search);
+  const hatteInhalt = speicher.alle().some((k) => !istLeer(k));
   speicher.alleLoeschen();
   ungespeichert = null;
   aktuell = null;
   neu();
   window.scrollTo({ top: 0, behavior: 'smooth' });
-  if (mitInhalt > 0) melde('Alle bisherigen Schadenkonten gelöscht.');
+  if (hatteInhalt) melde('Alle bisherigen Schadenkonten gelöscht.');
+}
+
+/** Lädt die Sicherungsdatei (JSON) mit allen Schadenkonten herunter. */
+function sicherungSpeichern(): void {
+  sichern();
+  const jetzt = new Date();
+  const stempel = jetzt.toISOString().slice(0, 10) + '_' + jetzt.toTimeString().slice(0, 5).replace(':', '-');
+  herunterladen(
+    new Blob([speicher.sicherungJson()], { type: 'application/json' }),
+    `Schadenkonten_Sicherung_${stempel}.json`
+  );
 }
 
 function neu(): void {
@@ -529,23 +544,37 @@ function verdrahten(): void {
     else neu();
   });
   $('#btn-sicherung').addEventListener('click', () => {
-    sichern();
-    herunterladen(
-      new Blob([speicher.sicherungJson()], { type: 'application/json' }),
-      'Schadenkonten_Sicherung_' + new Date().toISOString().slice(0, 10) + '.json'
-    );
+    sicherungSpeichern();
+    melde('Sicherung gespeichert.');
   });
+  $('#start-btn-sicherung').addEventListener('click', () => {
+    sicherungSpeichern();
+    $('#start-gesichert').hidden = false;
+  });
+  $('#start-btn-pdf').addEventListener('click', () => {
+    sichern();
+    void pdf(speicher.alle().filter((k) => !istLeer(k)).sort(nachNummer));
+  });
+  $('#start-btn-abbrechen').addEventListener('click', () => $<HTMLDialogElement>('#dlg-start').close());
+  $('#start-btn-loeschen').addEventListener('click', neuBeginnen);
   inp('#datei-import').addEventListener('change', async (ev) => {
     const feld = ev.target as HTMLInputElement;
     const datei = feld.files?.[0];
     feld.value = '';
     if (!datei) return;
     try {
+      sichern();
+      const leeresAktuelles = aktuell && istLeer(aktuell) ? aktuell.id : null;
       const { neu: n, ersetzt } = speicher.sicherungEinlesen(await datei.text());
-      melde(`${n} neu, ${ersetzt} ersetzt.`);
-      zeigeListe();
-      const a = aktuell && speicher.hole(aktuell.id);
+      // ein leeres Schadenkonto (z. B. nach „Start“) wird durch die Sicherung ersetzt
+      if (leeresAktuelles && n + ersetzt > 0 && speicher.alle().some((k) => k.id !== leeresAktuelles)) {
+        speicher.loesche(leeresAktuelles);
+        aktuell = null;
+      }
+      melde(`Sicherung eingelesen: ${n} neu, ${ersetzt} ersetzt.`);
+      const a = (aktuell && speicher.hole(aktuell.id)) ?? speicher.alle().sort(nachNummer)[0];
       if (a) oeffne(a);
+      else zeigeListe();
     } catch (e) {
       melde('Sicherung konnte nicht gelesen werden: ' + fehlerText(e), 6000);
     }
