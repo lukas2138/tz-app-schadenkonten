@@ -126,3 +126,65 @@ export function herunterladen(blob: Blob, name: string): void {
     a.remove();
   }, 1000);
 }
+
+/** Zeichnet einen QR-Code (SVG-Text) scharf auf eine Leinwand. */
+async function qrLeinwand(svgText: string, px: number): Promise<HTMLCanvasElement> {
+  const url = URL.createObjectURL(new Blob([svgText], { type: 'image/svg+xml' }));
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const c = document.createElement('canvas');
+    c.width = c.height = px;
+    const ctx = c.getContext('2d');
+    if (!ctx) throw new Error('Canvas wird nicht unterstützt.');
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(img, 0, 0, px, px);
+    return c;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+/** Speichert einen QR-Code als PNG-Datei. */
+export async function qrPngSpeichern(link: string, name: string): Promise<void> {
+  const c = await qrLeinwand(qrSvg(link), 1024);
+  await new Promise<void>((ok) =>
+    c.toBlob((b) => {
+      if (b) herunterladen(b, name);
+      ok();
+    }, 'image/png')
+  );
+}
+
+/** PDF mit einem Sicherungs-QR-Code je Seite (zum Ausdrucken und späteren Einlesen). */
+export async function qrSicherungPdf(codes: { link: string; anzahl: number }[]): Promise<jsPDF> {
+  const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true });
+  const stand = new Date().toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
+  const gesamt = codes.reduce((a, c) => a + c.anzahl, 0);
+  for (const [i, c] of codes.entries()) {
+    if (i > 0) doc.addPage('a4', 'portrait');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(18);
+    doc.text('Schadenkonten – Sicherung', 105, 25, { align: 'center' });
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(12);
+    doc.text(`Code ${i + 1} von ${codes.length} · enthält ${c.anzahl} von ${gesamt} Schadenkonten · Stand ${stand}`, 105, 34, {
+      align: 'center',
+    });
+    const leinwand = await qrLeinwand(qrSvg(c.link), 1600);
+    doc.addImage(leinwand.toDataURL('image/png'), 'PNG', 30, 45, 150, 150, undefined, 'FAST');
+    doc.setFontSize(10);
+    doc.text(
+      doc.splitTextToSize(
+        'Einlesen: In der App „Schadenkonten“ unter „Sicherung“ auf „QR-Code einlesen“ tippen und alle Codes nacheinander scannen. ' +
+          'Schadenkonten mit gleicher Kennung werden wiederhergestellt, alle anderen zusätzlich angelegt.',
+        150
+      ) as string[],
+      30,
+      210
+    );
+  }
+  doc.setProperties({ title: 'Schadenkonten – Sicherung (QR-Codes)', creator: 'TZ-App Schadenkonten' });
+  return doc;
+}

@@ -23,12 +23,16 @@ alles läuft im Browser, kein Login, kein Server, keine Cloud.
   - Zeichengröße passt sich automatisch an; bei vielen Einträgen zweispaltig
 - **Lokale Ablage** im Browser (localStorage), Liste aller Schadenkonten, Duplizieren, Löschen
 - **PDF-Export** (A4, 300 dpi) – einzeln oder alle Schadenkonten in einer PDF;
-  optional mit QR-Code unten rechts
+  optional mit QR-Code unten rechts in der Spalte „Kräfte“ (Größe nach Datenmenge, ~0,3 mm je Modul, damit er ausgedruckt lesbar bleibt)
 - **Drucken** über den Browser (A4, randlos; „Als PDF speichern“ liefert eine Vektor-PDF)
 - **Link & QR-Code**: enthält das komplette Schadenkonto (komprimiert hinter `#k=`).
   Der Teil hinter `#` wird vom Browser nicht an den Server gesendet. Beim Öffnen wird das
   Schadenkonto in die lokale Liste übernommen.
-- **Sicherung** aller Schadenkonten als JSON speichern und wieder einlesen
+- **Sicherung** aller Schadenkonten
+  - als Datei (JSON) speichern und wieder einlesen
+  - als **QR-Code** (`#b=…`, bei vielen Schadenkonten auf mehrere Codes verteilt; als PNG oder PDF speicherbar)
+  - **QR-Code einlesen** per Kamera oder aus Foto/Screenshot – mehrere Codes nacheinander, auch die QR-Codes
+    einzelner Schadenkonten und ausgedruckter Blätter. Gleiche Kennung → wiederhergestellt, sonst zusätzlich angelegt.
 - **Offline-fähig** (Service Worker), installierbar als PWA
 
 ## Aufbau
@@ -44,7 +48,8 @@ In den Repository-Einstellungen muss unter *Settings → Pages → Source* „Gi
 | `src/main.ts` | Bedienung, Zeichenauswahl, Liste |
 | `src/blatt.ts` | erzeugt das A4-Blatt als SVG; Rahmen, Kreis und Beschriftungen mit den Originalkoordinaten der Vorlage |
 | `src/typen.ts` | Datentypen und Normalisierung gespeicherter/importierter Daten |
-| `src/codec.ts` | Link-Kodierung (JSON → deflate-raw → base64url) |
+| `src/codec.ts` | Link-Kodierung (JSON → deflate-raw → base64url); `#k=` ein, `#b=` mehrere Schadenkonten |
+| `src/qrleser.ts` | QR-Codes lesen (Kamera, Bilddatei) mit jsQR |
 | `src/speicher.ts` | lokale Ablage, Sicherung |
 | `src/export.ts` | PDF (jsPDF), QR-Code (qrcode-generator) |
 | `src/zeichen.ts` | Zeichenkatalog, erlaubte Kategorien je Spalte, Einbetten der SVG-Zeichen |
@@ -73,5 +78,6 @@ Roboto Slab einmal zentral. Nicht übernommen: der Ordner `Schadenskonten` (Kart
 - Taktische Zeichen: Jonas Köritz – Code CC BY 4.0, fertige Zeichen CC0 1.0 (`public/zeichen/LICENSE-Taktische-Zeichen.txt`)
 - jsPDF: MIT (npm-Paket `jspdf`)
 - qrcode-generator (Kazuhiko Arase): MIT (npm-Paket `qrcode-generator`)
+- jsQR (Cosmo Wolfe): Apache 2.0 (npm-Paket `jsqr`)
 - Roboto Slab: über Fontsource (`src/assets/fonts/LICENSE-RobotoSlab.txt`)
 - Layout nach der Vorlage „lagekarte_schadenkonto_a4“ (u. a. veröffentlicht vom THW OV Neuhof)

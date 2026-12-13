@@ -1,12 +1,13 @@
 import './style.css';
 import * as speicher from './speicher';
 import { blattSvg, staerkeTeile } from './blatt';
-import { dekodieren, linkFuer, kompakt } from './codec';
-import { pdfErzeugen, dateiName, herunterladen, qrSvg, qrBausteine } from './export';
+import { dekodieren, linkFuer, kompakt, ausLinkLesen, sicherungsLinks } from './codec';
+import { pdfErzeugen, dateiName, herunterladen, qrSvg, qrBausteine, qrPngSpeichern, qrSicherungPdf } from './export';
+import { KameraLeser, codeAusDatei, kameraVerfuegbar } from './qrleser';
 import {
   ladeKatalog, zeichenUrl, zeichenName, kategorieName, kategorienFuer, istEinheit, zeichenErlaubt,
 } from './zeichen';
-import { leereStaerke, type Eintrag, type EintragKraft, type Schadenkonto, type Spalte, type Staerke, type Zeichen } from './typen';
+import { leereStaerke, normalisieren, type Eintrag, type EintragKraft, type Schadenkonto, type Spalte, type Staerke, type Zeichen } from './typen';
 
 // ---------- DOM-Hilfen ----------
 function $<T extends Element = HTMLElement>(sel: string): T {
@@ -406,28 +407,173 @@ async function teilen(): Promise<void> {
 }
 
 async function qrPng(): Promise<void> {
-  const svg = document.querySelector('#qr svg');
-  if (!svg || !aktuell) return;
-  const name = dateiName(aktuell) + '_QR.png';
-  const url = URL.createObjectURL(new Blob([svg.outerHTML], { type: 'image/svg+xml' }));
-  try {
-    const img = new Image();
-    img.src = url;
-    await img.decode();
-    const c = document.createElement('canvas');
-    c.width = c.height = 1024;
-    const ctx = c.getContext('2d');
-    if (!ctx) return;
-    ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(img, 0, 0, 1024, 1024);
-    c.toBlob((b) => b && herunterladen(b, name), 'image/png');
-  } finally {
-    URL.revokeObjectURL(url);
+  if (!aktuell) return;
+  await qrPngSpeichern($<HTMLTextAreaElement>('#link').value, dateiName(aktuell) + '_QR.png');
+}
+
+// ---------- Übernehmen (Datei, QR-Code, Sammel-Link) ----------
+/**
+ * Übernimmt Schadenkonten: gleiche Kennung → wiederhergestellt, sonst zusätzlich.
+ * Ein leeres aktuelles Schadenkonto (z. B. nach „Start“) wird dabei entfernt.
+ */
+function uebernehmenUndZeigen(konten: Schadenkonto[], quelle: string): void {
+  sichern();
+  const leeresAktuelles = aktuell && istLeer(aktuell) ? aktuell.id : null;
+  const { neu: n, ersetzt } = speicher.uebernehmen(konten);
+  if (leeresAktuelles && n + ersetzt > 0 && !konten.some((k) => k.id === leeresAktuelles)) {
+    speicher.loesche(leeresAktuelles);
+    aktuell = null;
   }
+  const teile = [n && `${n} neu`, ersetzt && `${ersetzt} wiederhergestellt`].filter(Boolean).join(', ');
+  melde(`${quelle}: ${teile || 'nichts übernommen'}.`, 4000);
+  const erstes = konten[0] ? speicher.hole(konten[0].id) : null;
+  const a = erstes ?? (aktuell && speicher.hole(aktuell.id)) ?? speicher.alle().sort(nachNummer)[0];
+  if (a) oeffne(a);
+  else zeigeListe();
+}
+
+// ---------- Sicherung als QR-Code ----------
+let qrsCodes: { link: string; anzahl: number }[] = [];
+let qrsIndex = 0;
+
+async function sicherungAlsQr(): Promise<void> {
+  sichern();
+  const konten = speicher.alle().filter((k) => !istLeer(k)).sort(nachNummer);
+  if (!konten.length) {
+    melde('Es gibt noch keine Schadenkonten mit Inhalt.');
+    return;
+  }
+  qrsCodes = await sicherungsLinks(konten);
+  qrsIndex = 0;
+  const n = qrsCodes.length;
+  $('#qrs-hinweis').textContent =
+    `Enthält alle ${konten.length} Schadenkonten mit Inhalt` +
+    (n > 1 ? ` – verteilt auf ${n} Codes, bitte alle nacheinander einlesen.` : '.') +
+    ' Auf dem anderen Gerät unter „Sicherung“ → „QR-Code einlesen“ scannen.';
+  $('#qrs-blaettern').hidden = n < 2;
+  zeigeQrs();
+  $<HTMLDialogElement>('#dlg-qr-sicherung').showModal();
+}
+
+function zeigeQrs(): void {
+  const c = qrsCodes[qrsIndex];
+  if (!c) return;
+  try {
+    $('#qrs-bild').innerHTML = qrSvg(c.link);
+  } catch {
+    $('#qrs-bild').innerHTML = '<p class="warnung">Dieses Schadenkonto ist zu umfangreich für einen QR-Code. Bitte „Sicherung als Datei“ verwenden.</p>';
+  }
+  $('#qrs-stand').textContent = `Code ${qrsIndex + 1} von ${qrsCodes.length} · ${c.anzahl === 1 ? '1 Schadenkonto' : `${c.anzahl} Schadenkonten`}`;
+  $<HTMLButtonElement>('#qrs-zurueck').disabled = qrsIndex === 0;
+  $<HTMLButtonElement>('#qrs-weiter').disabled = qrsIndex >= qrsCodes.length - 1;
+}
+
+function zeitstempel(): string {
+  const j = new Date();
+  return j.toISOString().slice(0, 10) + '_' + j.toTimeString().slice(0, 5).replace(':', '-');
+}
+
+// ---------- QR-Code einlesen ----------
+const qrGefunden = new Map<string, Schadenkonto>();
+const qrGelesen = new Set<string>();
+let kamera: KameraLeser | null = null;
+
+function qrStatus(text: string, fehler = false): void {
+  const el = $('#qrl-status');
+  el.textContent = text;
+  el.classList.toggle('fehler', fehler);
+}
+
+function qrListeZeigen(): void {
+  const liste = [...qrGefunden.values()].sort(nachNummer);
+  $('#qrl-liste').innerHTML = liste
+    .map((k) => {
+      const vorhanden = !!speicher.hole(k.id);
+      return `<li><span class="kreis">${esc(k.nr || '–')}</span><span class="liste-text"><strong>${esc(
+        k.st.split('\n')[0] || 'ohne Schadenstelle'
+      )}</strong><small>${k.s.length} Schäden · ${k.k.length} Kräfte</small></span><span class="marke${vorhanden ? ' ersetzt' : ''}">${
+        vorhanden ? 'wird wiederhergestellt' : 'neu'
+      }</span></li>`;
+    })
+    .join('');
+  const b = $<HTMLButtonElement>('#qrl-uebernehmen');
+  b.disabled = liste.length === 0;
+  b.textContent = liste.length ? `${liste.length} übernehmen` : 'Übernehmen';
+}
+
+async function qrTextVerarbeiten(text: string): Promise<boolean> {
+  if (qrGelesen.has(text)) return true;
+  let konten: Schadenkonto[];
+  try {
+    konten = await ausLinkLesen(text);
+  } catch {
+    qrStatus('Dieser QR-Code enthält kein Schadenkonto.', true);
+    return false;
+  }
+  qrGelesen.add(text);
+  for (const k of konten) qrGefunden.set(k.id || speicher.neueId(), k);
+  navigator.vibrate?.(80);
+  qrStatus(
+    `✓ ${konten.length === 1 ? '1 Schadenkonto' : `${konten.length} Schadenkonten`} erkannt (insgesamt ${qrGefunden.size}). Weitere Codes scannen oder übernehmen.`
+  );
+  qrListeZeigen();
+  return true;
+}
+
+async function kameraUmschalten(): Promise<void> {
+  const knopf = $('#qrl-kamera-btn');
+  if (kamera?.aktiv) {
+    kamera.stoppen();
+    $('#qrl-kamera').hidden = true;
+    knopf.textContent = '📷 Kamera starten';
+    return;
+  }
+  kamera ??= new KameraLeser($<HTMLVideoElement>('#qrl-video'), (t) => void qrTextVerarbeiten(t));
+  $('#qrl-kamera').hidden = false;
+  qrStatus('Kamera wird gestartet …');
+  try {
+    await kamera.starten();
+    knopf.textContent = '■ Kamera stoppen';
+    qrStatus(qrGefunden.size ? `${qrGefunden.size} erkannt – weitere Codes scannen oder übernehmen.` : 'QR-Code in den Rahmen halten …');
+  } catch (e) {
+    $('#qrl-kamera').hidden = true;
+    const verweigert = e instanceof DOMException && (e.name === 'NotAllowedError' || e.name === 'SecurityError');
+    qrStatus(
+      verweigert
+        ? 'Kein Zugriff auf die Kamera. Bitte im Browser erlauben – oder ein Foto/Bild des QR-Codes wählen.'
+        : 'Kamera nicht verfügbar. Bitte ein Foto/Bild des QR-Codes wählen.',
+      true
+    );
+  }
+}
+
+function qrLeserOeffnen(): void {
+  qrGefunden.clear();
+  qrGelesen.clear();
+  qrListeZeigen();
+  qrStatus('');
+  $('#qrl-kamera').hidden = true;
+  $('#qrl-kamera-btn').textContent = '📷 Kamera starten';
+  $('#qrl-kamera-btn').hidden = !kameraVerfuegbar();
+  $<HTMLDialogElement>('#dlg-qr-lesen').showModal();
+  if (kameraVerfuegbar()) void kameraUmschalten();
+  else qrStatus('Dieser Browser bietet keinen Kamerazugriff – bitte ein Foto/Bild des QR-Codes wählen.');
 }
 
 // ---------- Aufruf über Link ----------
 async function linkUebernehmen(): Promise<boolean> {
+  if (/^#b=[A-Za-z0-9_-]+/.test(location.hash)) {
+    const hash = location.hash;
+    history.replaceState(null, '', location.pathname + location.search);
+    try {
+      uebernehmenUndZeigen(await ausLinkLesen(hash), 'Sicherung aus QR-Code');
+      return true;
+    } catch (e) {
+      console.error(e);
+      melde('Der Link konnte nicht gelesen werden.', 6000);
+      return false;
+    }
+  }
   const daten = location.hash.match(/^#k=([A-Za-z0-9_-]+)/)?.[1];
   if (!daten) return false;
   history.replaceState(null, '', location.pathname + location.search);
@@ -565,22 +711,67 @@ function verdrahten(): void {
     feld.value = '';
     if (!datei) return;
     try {
-      sichern();
-      const leeresAktuelles = aktuell && istLeer(aktuell) ? aktuell.id : null;
-      const { neu: n, ersetzt } = speicher.sicherungEinlesen(await datei.text());
-      // ein leeres Schadenkonto (z. B. nach „Start“) wird durch die Sicherung ersetzt
-      if (leeresAktuelles && n + ersetzt > 0 && speicher.alle().some((k) => k.id !== leeresAktuelles)) {
-        speicher.loesche(leeresAktuelles);
-        aktuell = null;
-      }
-      melde(`Sicherung eingelesen: ${n} neu, ${ersetzt} ersetzt.`);
-      const a = (aktuell && speicher.hole(aktuell.id)) ?? speicher.alle().sort(nachNummer)[0];
-      if (a) oeffne(a);
-      else zeigeListe();
+      const o: unknown = JSON.parse(await datei.text());
+      const roh = Array.isArray(o) ? o : o && typeof o === 'object' ? (o as { konten?: unknown }).konten : null;
+      if (!Array.isArray(roh)) throw new Error('Keine Schadenkonten in der Datei gefunden.');
+      uebernehmenUndZeigen(roh.map(normalisieren).filter((k): k is Schadenkonto => !!k), 'Sicherung eingelesen');
     } catch (e) {
       melde('Sicherung konnte nicht gelesen werden: ' + fehlerText(e), 6000);
     }
   });
+
+  // Sicherung als QR-Code
+  $('#btn-sicherung-qr').addEventListener('click', () => void sicherungAlsQr());
+  $('#start-btn-sicherung-qr').addEventListener('click', () => {
+    $<HTMLDialogElement>('#dlg-start').close();
+    void sicherungAlsQr();
+  });
+  $('#qrs-zurueck').addEventListener('click', () => {
+    qrsIndex = Math.max(0, qrsIndex - 1);
+    zeigeQrs();
+  });
+  $('#qrs-weiter').addEventListener('click', () => {
+    qrsIndex = Math.min(qrsCodes.length - 1, qrsIndex + 1);
+    zeigeQrs();
+  });
+  $('#qrs-png').addEventListener('click', () => {
+    const c = qrsCodes[qrsIndex];
+    if (c) void qrPngSpeichern(c.link, `Schadenkonten_Sicherung_${zeitstempel()}_Code-${qrsIndex + 1}-von-${qrsCodes.length}.png`);
+  });
+  $('#qrs-pdf').addEventListener('click', async () => {
+    const doc = await qrSicherungPdf(qrsCodes);
+    herunterladen(doc.output('blob'), `Schadenkonten_Sicherung_${zeitstempel()}_QR.pdf`);
+  });
+
+  // QR-Code einlesen
+  $('#btn-qr-lesen').addEventListener('click', qrLeserOeffnen);
+  $('#qrl-kamera-btn').addEventListener('click', () => void kameraUmschalten());
+  inp('#qrl-datei').addEventListener('change', async (ev) => {
+    const feld = ev.target as HTMLInputElement;
+    const dateien = [...(feld.files ?? [])];
+    feld.value = '';
+    let ohneCode = 0;
+    for (const d of dateien) {
+      try {
+        const text = await codeAusDatei(d);
+        if (!text || !(await qrTextVerarbeiten(text))) ohneCode++;
+      } catch {
+        ohneCode++;
+      }
+    }
+    if (ohneCode) qrStatus(`In ${ohneCode === 1 ? 'einem Bild' : `${ohneCode} Bildern`} wurde kein Schadenkonto-QR-Code gefunden.`, true);
+  });
+  $('#qrl-abbrechen').addEventListener('click', () => $<HTMLDialogElement>('#dlg-qr-lesen').close());
+  $('#qrl-uebernehmen').addEventListener('click', () => {
+    const konten = [...qrGefunden.values()];
+    $<HTMLDialogElement>('#dlg-qr-lesen').close();
+    if (konten.length) uebernehmenUndZeigen(konten, 'QR-Code eingelesen');
+  });
+  $('#dlg-qr-lesen').addEventListener('close', () => {
+    kamera?.stoppen();
+    $('#qrl-kamera').hidden = true;
+  });
+
   const qrOpt = inp('#opt-qr-pdf');
   // Standard: QR-Code an (gespeicherte Wahl des Nutzers hat Vorrang)
   qrOpt.checked = localStorage.getItem('tz-schadenkonten-qr-pdf') !== '0';

@@ -207,8 +207,14 @@ interface Layout {
   ueberlauf: boolean;
 }
 
-function layoutSpalte(eintraege: Eintrag[], spaltenBreite: number, mitStaerke: boolean, boxen: ZeichenBox[]): Layout {
-  const verfuegbar = INHALT_UNTEN - INHALT_OBEN;
+function layoutSpalte(
+  eintraege: Eintrag[],
+  spaltenBreite: number,
+  mitStaerke: boolean,
+  boxen: ZeichenBox[],
+  unten: number
+): Layout {
+  const verfuegbar = unten - INHALT_OBEN;
   const messen = (S: number, b: number): Masse[] =>
     eintraege.map((e, i) => eintragMasse(e, S, b, mitStaerke, boxen[i] ?? { y0: 0, y1: 1 }));
   // erst eine Teilspalte mit großen Zeichen, bei vielen Einträgen zwei Teilspalten
@@ -243,11 +249,12 @@ function layoutSpalte(eintraege: Eintrag[], spaltenBreite: number, mitStaerke: b
 async function spalteSvg(
   eintraege: Eintrag[],
   spalte: SpaltenBereich,
-  mitStaerke: boolean
+  mitStaerke: boolean,
+  unten = INHALT_UNTEN
 ): Promise<{ svg: string; ueberlauf: boolean }> {
   if (!eintraege.length) return { svg: '', ueberlauf: false };
   const boxen = await Promise.all(eintraege.map((e) => (e.z ? zeichenBox(e.z) : Promise.resolve({ y0: 0.25, y1: 0.75 }))));
-  const { S, masse, starts, b, ueberlauf } = layoutSpalte(eintraege, spalte.b, mitStaerke, boxen);
+  const { S, masse, starts, b, ueberlauf } = layoutSpalte(eintraege, spalte.b, mitStaerke, boxen, unten);
   const teile: string[] = [];
   let y = INHALT_OBEN;
   let xs = spalte.x;
@@ -259,7 +266,7 @@ async function spalteSvg(
       xs = spalte.x + b * tsp;
       y = INHALT_OBEN;
     }
-    if (y + m.vh > INHALT_UNTEN + 0.5) continue;
+    if (y + m.vh > unten + 0.5) continue;
     const x0 = xs + 3;
     if (e.z) {
       try {
@@ -288,7 +295,7 @@ async function spalteSvg(
       const blockH = m.zeilen.length * m.schrift * 1.25;
       let ty = y + Math.max(0, (m.vh - blockH) / 2) + m.schrift * 0.95;
       for (const z of m.zeilen) {
-        if (ty > INHALT_UNTEN) break;
+        if (ty > unten) break;
         teile.push(text(xs + m.textX, ty, m.schrift, z.t, { fett: z.fett }));
         ty += m.schrift * 1.25;
       }
@@ -370,15 +377,22 @@ export async function blattSvg(k: Schadenkonto, opt: BlattOptionen = {}): Promis
   wert(k.el, ZEILEN_OBEN[2]);
   wert(k.fm, ZEILEN_OBEN[3]);
 
-  const s = await spalteSvg(k.s, SPALTE_SCHAEDEN, false);
-  const kr = await spalteSvg(k.k, SPALTE_KRAEFTE, true);
-  t.push(s.svg, kr.svg);
-
+  // QR-Code unten rechts in der Spalte „Kräfte“; Größe nach Datenmenge (~0,3 mm je Modul),
+  // damit er auch ausgedruckt mit dem Handy lesbar ist. Die Einträge der Spalte lassen den Platz frei.
+  let qrSvgTeil = '';
+  let untenKraefte = INHALT_UNTEN;
   if (opt.qr) {
-    // QR-Code im unteren Rand (außerhalb der Vorlagenfelder)
-    const g = 14;
-    t.push(`<svg x="${210 - 8 - g}" y="${297 - g - 1}" width="${g}" height="${g}" viewBox="${opt.qr.viewBox}">${opt.qr.inhalt}</svg>`);
+    const module = Number(opt.qr.viewBox.split(' ')[2]) || 40; // inkl. Ruhezone
+    const g = Math.min(34, Math.max(16, module * 0.3));
+    const x = SPALTE_KRAEFTE.x + SPALTE_KRAEFTE.b - g - 1.5;
+    const y = INHALT_UNTEN + 0.5 - g;
+    qrSvgTeil = `<svg x="${r3(x)}" y="${r3(y)}" width="${r3(g)}" height="${r3(g)}" viewBox="${opt.qr.viewBox}">${opt.qr.inhalt}</svg>`;
+    untenKraefte = y - 2;
   }
+
+  const s = await spalteSvg(k.s, SPALTE_SCHAEDEN, false);
+  const kr = await spalteSvg(k.k, SPALTE_KRAEFTE, true, untenKraefte);
+  t.push(s.svg, kr.svg, qrSvgTeil);
 
   t.push('</svg>');
   return { svg: t.join(''), ueberlauf: s.ueberlauf || kr.ueberlauf };

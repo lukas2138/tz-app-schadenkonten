@@ -81,7 +81,10 @@ export function zeichenName(id: string): string {
 export async function ladeSvg(id: string): Promise<string> {
   const vorhanden = svgCache.get(id);
   if (vorhanden) return vorhanden;
-  const p = fetch(zeichenUrl(id)).then((r) => {
+  // nur Zeichen aus dem eigenen Katalog laden – Kennungen können aus fremden Links/QR-Codes stammen
+  const p = ladeKatalog().then(async (kat) => {
+    if (!kat.some((z) => z.id === id)) throw new Error('Unbekanntes Zeichen: ' + id);
+    const r = await fetch(zeichenUrl(id));
     if (!r.ok) throw new Error('Zeichen nicht gefunden: ' + id);
     return r.text();
   });

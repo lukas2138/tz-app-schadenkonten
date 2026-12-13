@@ -63,17 +63,22 @@ export function sicherungJson(): string {
   );
 }
 
-export function sicherungEinlesen(text: string): { neu: number; ersetzt: number } {
-  const o: unknown = JSON.parse(text);
-  const roh = Array.isArray(o) ? o : o && typeof o === 'object' ? (o as { konten?: unknown }).konten : null;
-  if (!Array.isArray(roh)) throw new Error('Keine Schadenkonten in der Datei gefunden.');
+export interface Uebernahme {
+  neu: number;
+  ersetzt: number;
+}
+
+/**
+ * Übernimmt Schadenkonten: gleiche Kennung → vorhandenes wird wiederhergestellt (ersetzt),
+ * sonst zusätzlich angelegt.
+ */
+export function uebernehmen(konten: Schadenkonto[]): Uebernahme {
   const liste = alle();
   let neu = 0;
   let ersetzt = 0;
-  for (const eintrag of roh) {
-    const k = normalisieren(eintrag);
-    if (!k) continue;
+  for (const k of konten) {
     if (!k.id) k.id = neueId();
+    k.erstellt ??= new Date().toISOString();
     const i = liste.findIndex((e) => e.id === k.id);
     if (i >= 0) {
       liste[i] = k;
@@ -85,4 +90,11 @@ export function sicherungEinlesen(text: string): { neu: number; ersetzt: number 
   }
   schreibe(liste);
   return { neu, ersetzt };
+}
+
+export function sicherungEinlesen(text: string): Uebernahme {
+  const o: unknown = JSON.parse(text);
+  const roh = Array.isArray(o) ? o : o && typeof o === 'object' ? (o as { konten?: unknown }).konten : null;
+  if (!Array.isArray(roh)) throw new Error('Keine Schadenkonten in der Datei gefunden.');
+  return uebernehmen(roh.map(normalisieren).filter((k): k is Schadenkonto => !!k));
 }
