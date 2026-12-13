@@ -2,7 +2,7 @@ import './style.css';
 import * as speicher from './speicher';
 import { blattSvg, staerkeTeile } from './blatt';
 import { dekodieren, linkFuer, kompakt } from './codec';
-import { pdfErzeugen, dateiName, herunterladen, qrSvg } from './export';
+import { pdfErzeugen, dateiName, herunterladen, qrSvg, qrBausteine } from './export';
 import {
   ladeKatalog, zeichenUrl, zeichenName, kategorieName, kategorienFuer, istEinheit, zeichenErlaubt,
 } from './zeichen';
@@ -383,7 +383,9 @@ async function pdf(konten: Schadenkonto[]): Promise<void> {
 
 async function drucken(): Promise<void> {
   if (!aktuell) return;
-  const { svg } = await blattSvg(aktuell);
+  // QR-Code wie beim PDF-Export (Option „QR-Code unten rechts auf PDF und Ausdruck“)
+  const qr = inp('#opt-qr-pdf').checked ? qrBausteine(await linkFuer(aktuell)) : null;
+  const { svg } = await blattSvg(aktuell, { qr });
   $('#druckblatt').innerHTML = svg;
   await document.fonts.ready;
   window.print();
@@ -580,7 +582,8 @@ function verdrahten(): void {
     }
   });
   const qrOpt = inp('#opt-qr-pdf');
-  qrOpt.checked = localStorage.getItem('tz-schadenkonten-qr-pdf') === '1';
+  // Standard: QR-Code an (gespeicherte Wahl des Nutzers hat Vorrang)
+  qrOpt.checked = localStorage.getItem('tz-schadenkonten-qr-pdf') !== '0';
   qrOpt.addEventListener('change', () => localStorage.setItem('tz-schadenkonten-qr-pdf', qrOpt.checked ? '1' : '0'));
   window.addEventListener('hashchange', () => void linkUebernehmen());
   // beim Schließen/Wechseln des Tabs nichts verlieren

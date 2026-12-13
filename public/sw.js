@@ -1,6 +1,6 @@
 // Offline-Fähigkeit: Startseite vorab, alles Weitere (gebaute Skripte, Zeichen, Schriften)
 // beim ersten Abruf zwischenspeichern und im Hintergrund aktualisieren.
-const CACHE = 'tz-schadenkonten-v6';
+const CACHE = 'tz-schadenkonten-v7';
 const VORAB = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon.svg', 'zeichen/index.json'];
 
 self.addEventListener('install', (e) => {
