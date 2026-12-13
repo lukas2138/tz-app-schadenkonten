@@ -51,15 +51,24 @@ export function qrBausteine(text: string): QrBausteine {
   };
 }
 
-export function qrSvg(text: string): string {
+/**
+ * QR-Code als SVG. Ohne px: füllt den Container (Anzeige).
+ * Mit px: feste Pixelgröße – nötig zum Zeichnen auf ein Canvas, weil Firefox SVG-Bilder
+ * ohne feste Größe nicht auf ein Canvas zeichnen kann.
+ */
+export function qrSvg(text: string, px?: number): string {
   const b = qrBausteine(text);
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${b.viewBox}" width="100%" height="100%">${b.inhalt}</svg>`;
+  const groesse = px ? `width="${px}" height="${px}"` : 'width="100%" height="100%"';
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${b.viewBox}" ${groesse}>${b.inhalt}</svg>`;
 }
 
 const warte = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
 async function svgZuCanvas(svg: string, pxBreite: number): Promise<HTMLCanvasElement> {
-  const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }));
+  const pxHoehe = Math.round((pxBreite * 297) / 210);
+  // feste Pixelgröße statt mm: zuverlässig in allen Browsern (u. a. Firefox) beim Zeichnen auf ein Canvas
+  const svgPx = svg.replace('width="210mm" height="297mm"', `width="${pxBreite}" height="${pxHoehe}"`);
+  const url = URL.createObjectURL(new Blob([svgPx], { type: 'image/svg+xml;charset=utf-8' }));
   try {
     const img = new Image();
     await new Promise<void>((ok, fehler) => {
@@ -70,7 +79,7 @@ async function svgZuCanvas(svg: string, pxBreite: number): Promise<HTMLCanvasEle
     await img.decode().catch(() => undefined);
     const c = document.createElement('canvas');
     c.width = pxBreite;
-    c.height = Math.round((pxBreite * 297) / 210);
+    c.height = pxHoehe;
     const ctx = c.getContext('2d');
     if (!ctx) throw new Error('Canvas wird nicht unterstützt.');
     // Zweimal zeichnen: manche Browser laden eingebettete Schriften erst beim ersten Zeichnen.
@@ -148,7 +157,7 @@ async function qrLeinwand(svgText: string, px: number): Promise<HTMLCanvasElemen
 
 /** Speichert einen QR-Code als PNG-Datei. */
 export async function qrPngSpeichern(link: string, name: string): Promise<void> {
-  const c = await qrLeinwand(qrSvg(link), 1024);
+  const c = await qrLeinwand(qrSvg(link, 1024), 1024);
   await new Promise<void>((ok) =>
     c.toBlob((b) => {
       if (b) herunterladen(b, name);
@@ -172,7 +181,7 @@ export async function qrSicherungPdf(codes: { link: string; anzahl: number }[]):
     doc.text(`Code ${i + 1} von ${codes.length} · enthält ${c.anzahl} von ${gesamt} Schadenkonten · Stand ${stand}`, 105, 34, {
       align: 'center',
     });
-    const leinwand = await qrLeinwand(qrSvg(c.link), 1600);
+    const leinwand = await qrLeinwand(qrSvg(c.link, 1600), 1600);
     doc.addImage(leinwand.toDataURL('image/png'), 'PNG', 30, 45, 150, 150, undefined, 'FAST');
     doc.setFontSize(10);
     doc.text(

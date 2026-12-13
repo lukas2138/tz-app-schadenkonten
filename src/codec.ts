@@ -3,6 +3,7 @@
 //   #b=…  mehrere Schadenkonten (Sicherung als QR-Code)
 // Der Teil hinter „#“ wird vom Browser nicht an den Server geschickt – die Daten bleiben beim Nutzer.
 
+import { deflateSync, inflateSync, strToU8, strFromU8 } from 'fflate';
 import { normalisieren, type Schadenkonto } from './typen';
 
 const VERSION = 1;
@@ -19,11 +20,6 @@ function vonB64url(str: string): Uint8Array {
   const b = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i);
   return b;
-}
-
-async function strom(bytes: Uint8Array, transform: CompressionStream | DecompressionStream): Promise<Uint8Array> {
-  const s = new Blob([bytes as BlobPart]).stream().pipeThrough(transform);
-  return new Uint8Array(await new Response(s).arrayBuffer());
 }
 
 /** Leere Felder weglassen, damit Link und QR-Code kurz bleiben. */
@@ -51,14 +47,15 @@ export function kompakt(k: Schadenkonto): Record<string, unknown> {
   };
 }
 
+// Komprimierung mit fflate (raw deflate) statt CompressionStream: läuft in allen Browsern gleich
+// (Firefox kennt „deflate-raw“ erst ab Version 113) und erzeugt dieselben Daten wie bisher –
+// ältere Links und QR-Codes bleiben gültig.
 async function packen(o: unknown): Promise<string> {
-  const json = new TextEncoder().encode(JSON.stringify(o));
-  return b64url(await strom(json, new CompressionStream('deflate-raw')));
+  return b64url(deflateSync(strToU8(JSON.stringify(o)), { level: 9 }));
 }
 
 async function entpacken(str: string): Promise<unknown> {
-  const json = await strom(vonB64url(str), new DecompressionStream('deflate-raw'));
-  return JSON.parse(new TextDecoder().decode(json)) as unknown;
+  return JSON.parse(strFromU8(inflateSync(vonB64url(str)))) as unknown;
 }
 
 function pruefen(o: unknown): Schadenkonto {
