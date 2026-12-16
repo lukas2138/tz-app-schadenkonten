@@ -28,6 +28,9 @@ alles läuft im Browser, kein Login, kein Server, keine Cloud.
 - **Link & QR-Code**: enthält das komplette Schadenkonto (komprimiert hinter `#k=`).
   Der Teil hinter `#` wird vom Browser nicht an den Server gesendet. Beim Öffnen wird das
   Schadenkonto in die lokale Liste übernommen.
+- **Übergabe an die Lagekarte** (`tz-app-lagekarte`): einzeln oder alle, auf demselben Gerät, auf einem anderen Gerät mit kurzem Code (WebRTC über PeerJS)
+  oder ohne Internet per QR-Code, Datei oder Handscanner. Nur auf Knopfdruck.
+- PDFs enthalten die Schadenkonten als eingebettete Datei `tz-schadenkonten.json` und lassen sich wieder einlesen.
 - **Sicherung** aller Schadenkonten
   - als Datei (JSON) speichern und wieder einlesen
   - als **QR-Code** (`#b=…`, bei vielen Schadenkonten auf mehrere Codes verteilt; als PNG oder PDF speicherbar)
@@ -58,6 +61,9 @@ In den Repository-Einstellungen muss unter *Settings → Pages → Source* „Gi
 | `src/qrleser.ts` | QR-Codes lesen (Kamera, Bilddatei) mit jsQR |
 | `src/speicher.ts` | lokale Ablage, Sicherung |
 | `src/export.ts` | PDF (jsPDF), QR-Code (qrcode-generator) |
+| `src/pdfdaten.ts` | Daten in die PDF einbetten und auslesen (gleichlautend mit tz-app-meldung) |
+| `src/lagekarte.ts` | Übergabe an die Lagekarte auf demselben Gerät |
+| `src/kopplung.ts`, `src/offline.ts`, `src/geraete.ts`, `src/codeaustausch.ts` | Verbindung zur Lagekarte auf einem anderen Gerät (wie tz-app-fuehrungsharke) |
 | `src/zeichen.ts` | Zeichenkatalog, erlaubte Kategorien je Spalte, Einbetten der SVG-Zeichen |
 | `public/zeichen/` | 878 taktische Zeichen als SVG + `index.json` |
 | `public/sw.js`, `public/manifest.webmanifest` | Offline/PWA |
@@ -85,6 +91,7 @@ sowie, weil es sie so nicht mehr gibt, die Zeichen der 1. und 2. Bergungsgruppe 
 ## Lizenzen
 
 - Taktische Zeichen: Jonas Köritz – Code CC BY 4.0, fertige Zeichen CC0 1.0 (`public/zeichen/LICENSE-Taktische-Zeichen.txt`)
+- pdf-lib, PeerJS: MIT (npm-Pakete `pdf-lib`, `peerjs`)
 - jsPDF: MIT (npm-Paket `jspdf`)
 - qrcode-generator (Kazuhiko Arase): MIT (npm-Paket `qrcode-generator`)
 - jsQR (Cosmo Wolfe): Apache 2.0 (npm-Paket `jsqr`)

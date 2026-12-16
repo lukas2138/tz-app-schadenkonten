@@ -37,6 +37,7 @@
         <li><a href="#blatt">Das Blatt (Vorschau)</a></li>
         <li><a href="#pdf">PDF und Drucken</a></li>
         <li><a href="#weitergabe">Link &amp; QR-Code – weitergeben</a></li>
+        <li><a href="#lagekarte">Übergabe an die Lagekarte</a></li>
         <li><a href="#liste">Liste, Duplizieren, Löschen, Start</a></li>
         <li><a href="#sicherung">Sichern und Einlesen (Datei, QR-Code)</a></li>
         <li><a href="#darstellung">Darstellung hell/dunkel</a></li>
@@ -125,6 +126,8 @@
           Schadenkonto auf das Blatt. Seine Größe richtet sich nach der Datenmenge (16–34&nbsp;mm), damit er auch ausgedruckt
           mit dem Handy lesbar bleibt. Die Wahl bleibt auf dem Gerät gespeichert.</li>
         <li><strong>„⤓ Alle als PDF“</strong> (in der Liste) speichert alle Schadenkonten in einer PDF – eine Seite je Schadenkonto.</li>
+        <li>Die PDF enthält die Schadenkonten zusätzlich als Daten (eingebettete Datei <code>tz-schadenkonten.json</code>). Sie lässt sich hier über
+          „⤒ Datei einlesen“ und in der Lagekarte wieder einlesen. Ältere PDFs und solche aus „Drucken“ enthalten keine Daten.</li>
         <li>PDF und Ausdruck sind immer schwarz auf weiß, auch im dunklen Layout.</li>
       </ul>
     </section>
@@ -143,8 +146,71 @@
       </ul>
     </section>
 
+    <section class="karte" id="lagekarte">
+      <h2>8. Übergabe an die Lagekarte</h2>
+      <p>Schadenkonten erscheinen in der App <strong>„Lagekarte“</strong> rechts neben der Karte und werden dort einem Nummernmarker zugeordnet. Übergeben wird nur auf Knopfdruck:</p>
+      <ul>
+        <li><strong>„→ An Lagekarte übergeben“</strong> unter dem Schadenkonto übergibt das geöffnete.</li>
+        <li><strong>„→ Alle an Lagekarte übergeben“</strong> in der Liste übergibt alle Schadenkonten mit Inhalt.</li>
+        <li>Nach Änderungen einfach noch einmal übergeben: Das Schadenkonto wird dort aktualisiert, der Marker bleibt an seiner Stelle. Hier gelöschte Schadenkonten bleiben in der Lagekarte, bis sie dort entfernt werden.</li>
+      </ul>
+      <h3>Auf demselben Gerät: „→ An Lagekarte übergeben“</h3>
+      <ul>
+        <li>Ist die Lagekarte <strong>bereits in einem Tab geöffnet</strong>, gehen die Schadenkonten in diesen Tab.</li>
+        <li>Ist sie <strong>nicht geöffnet</strong>, öffnet sie sich in einem neuen Tab. Beim nächsten Mal wird dieser Tab wiederverwendet.</li>
+      </ul>
+      <h3 id="anderes-geraet">Auf einem anderen Gerät: „⇆ Mit Lagekarte verbinden“</h3>
+      <p>Läuft die Lagekarte auf einem anderen PC, werden beide Apps einmal mit einem kurzen Code verbunden. Danach geht
+        es mit „→ An Lagekarte übergeben“ direkt dorthin. Beide Geräte brauchen Internet; ohne Internet siehe <a href="#ohne-internet">unten</a>.</p>
+      <ol>
+        <li>In der Lagekarte auf dem anderen Gerät <strong>„⇆ Geräte verbinden“</strong> tippen. Dort erscheint ein
+          Code mit 6 Zeichen, z. B. <code>K7M-4PX</code>. Er gilt 10 Minuten und für eine Verbindung.</li>
+        <li>Hier <strong>„⇆ Mit Lagekarte verbinden“</strong> tippen, den Code und einen Namen für dieses Gerät eingeben
+          (z. B. „PC Schadenkonten“) und <strong>„Verbinden“</strong> tippen.</li>
+        <li>In der Lagekarte <strong>„Zulassen“</strong> tippen. Der Knopf hier heißt dann <strong>„⇆ Lagekarte verbunden“</strong>.</li>
+        <li><strong>„→ An Lagekarte übergeben“</strong> legt die Schadenkonten jetzt in den <strong>Posteingang</strong> der anderen
+          Lagekarte. Die App meldet, wenn sie dort angekommen sind.</li>
+      </ol>
+      <ul>
+        <li>Der Code ist nur einmal nötig. Danach verbindet sich die App von selbst wieder, auch nach dem Neuladen, solange die
+          Lagekarte auf dem anderen Gerät geöffnet ist.</li>
+        <li>Steht dort <strong>„⇆ Lagekarte nicht erreichbar“</strong>, wurde nichts übergeben. Über den Knopf öffnet sich ein Fenster mit dem
+          Grund, <strong>„Erneut versuchen“</strong>, <strong>„Auf diesem Gerät übergeben“</strong> (wie oben beschrieben) und
+          <strong>„Verbindung trennen“</strong>. <strong>„Schließen“</strong> ändert nichts an der Verbindung.</li>
+        <li>Jede TZ-App wird einzeln verbunden, auch wenn mehrere auf demselben Gerät laufen.</li>
+      </ul>
+      <p class="hinweis">Für den Verbindungsaufbau wird der öffentliche Dienst PeerJS verwendet. Die Inhalte gehen verschlüsselt von Gerät zu
+        Gerät, im selben WLAN in der Regel direkt, sonst über einen Relais-Server.</p>
+      <h3 id="ohne-internet">Kein Internet: „Ohne Internet koppeln“</h3>
+      <p>Sind beide Geräte im selben WLAN, geht es auch ohne Internet. Statt des kurzen Codes wird dann auf jedem Gerät einmal ein
+        QR-Code oder eine Datei des anderen eingelesen.</p>
+      <ol>
+        <li>Hier „⇆ Mit Lagekarte verbinden“ tippen, einen Namen für dieses Gerät eingeben und <strong>„Ohne Internet koppeln“</strong> tippen. Es
+          erscheint ein QR-Code; <strong>„⤓ Als Datei speichern“</strong> legt denselben Code als Datei ab, z. B. auf einen USB-Stick.
+          Die App ab jetzt geöffnet lassen.</li>
+        <li>In der Lagekarte „⇆ Geräte verbinden“ und „Ohne Internet koppeln“ tippen und den Code dort einlesen. Sie zeigt eine
+          <strong>Antwort</strong>, ebenfalls als QR-Code und Datei.</li>
+        <li>Die Antwort hier bei Schritt 2 einlesen, innerhalb von 10 Minuten. Danach steht die Verbindung, und „→ An Lagekarte übergeben“ legt
+          die Schadenkonten in den Posteingang.</li>
+      </ol>
+      <p>Einlesen geht auf drei Wegen:</p>
+      <ul>
+        <li><strong>„📷 Kamera starten“</strong> und den QR-Code vor die Kamera halten (<strong>„■ Kamera stoppen“</strong> beendet sie). Ein
+          Smartphone am USB-Kabel geht auch, wenn der PC es als Kamera erkennt.</li>
+        <li><strong>„🗎 Datei oder Bild wählen“</strong>: die Kopplungsdatei, z. B. vom USB-Stick, oder ein Foto des QR-Codes.</li>
+        <li><strong>Handscanner</strong> für QR-Codes: in das Feld tippen und scannen.</li>
+      </ul>
+      <ul>
+        <li>Die Verbindung gilt, bis eine der beiden Apps neu geladen oder geschlossen wird. Danach neu koppeln. Der Browser fragt deshalb
+          vor dem Neuladen nach.</li>
+        <li>Das WLAN muss Verbindungen zwischen Geräten erlauben; Gastnetze sperren sie oft.</li>
+        <li>Beide Apps müssen vorher einmal mit Internet geöffnet worden sein, damit sie ohne Internet starten.</li>
+        <li><strong>„Neu beginnen“</strong> erzeugt einen neuen Code; der alte gilt dann nicht mehr.</li>
+      </ul>
+    </section>
+
     <section class="karte" id="liste">
-      <h2>8. Liste, Duplizieren, Löschen, Start</h2>
+      <h2>9. Liste, Duplizieren, Löschen, Start</h2>
       <ul>
         <li>Links (auf dem Handy über <strong>☰</strong>) stehen alle Schadenkonten auf dem Gerät, sortiert nach Nummer;
           antippen zum Öffnen.</li>
@@ -160,14 +226,14 @@
     </section>
 
     <section class="karte" id="sicherung">
-      <h2>9. Sichern und Einlesen (Datei, QR-Code)</h2>
+      <h2>10. Sichern und Einlesen (Datei, QR-Code)</h2>
       <p>In der Liste unter <strong>„Sicherung“</strong>:</p>
       <ul>
         <li><strong>„⤓ Sicherung als Datei“</strong> speichert alle Schadenkonten in einer Datei (JSON) mit Datum und Uhrzeit im Namen.</li>
         <li><strong>„▦ Sicherung als QR-Code“</strong> zeigt alle Schadenkonten mit Inhalt als QR-Code. Passt nicht alles in einen gut
           lesbaren Code, wird die Sicherung auf mehrere Codes verteilt (‹ › zum Blättern). <strong>„Als PNG“</strong> speichert
           den angezeigten Code, <strong>„Alle Codes als PDF“</strong> alle Codes zum Ausdrucken (ein Code je Seite).</li>
-        <li><strong>„⤒ Datei einlesen“</strong> liest eine Sicherungsdatei ein.</li>
+        <li><strong>„⤒ Datei einlesen“</strong> liest eine Sicherungsdatei oder eine mit „PDF exportieren“ bzw. „Alle als PDF“ gespeicherte PDF ein.</li>
         <li><strong>„▦ QR-Code einlesen“</strong> liest QR-Codes:
           <ul>
             <li>mit der Kamera – sie startet automatisch (<strong>„Kamera starten“</strong> / „Kamera stoppen“); der Browser fragt
@@ -184,7 +250,7 @@
     </section>
 
     <section class="karte" id="darstellung">
-      <h2>10. Darstellung hell/dunkel</h2>
+      <h2>11. Darstellung hell/dunkel</h2>
       <p>Oben im Kopf schaltet der Knopf <strong>„Darstellung: Automatisch“</strong> (auf dem Handy nur das Symbol: halber Kreis / Sonne / Mond)
         bei jedem Tippen weiter: <strong>Automatisch → Hell → Dunkel</strong> → Automatisch …</p>
       <ul>
@@ -197,7 +263,7 @@
     </section>
 
     <section class="karte" id="wichtig">
-      <h2>11. Wichtig zu wissen</h2>
+      <h2>12. Wichtig zu wissen</h2>
       <ul>
         <li>Die Daten liegen <strong>nur im Browser dieses Geräts</strong>. Werden die Browserdaten bzw. „Websitedaten“
           gelöscht oder wird im privaten Modus gearbeitet, sind sie weg. Deshalb regelmäßig sichern (Datei, QR-Code oder PDF).</li>

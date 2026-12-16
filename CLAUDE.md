@@ -18,3 +18,13 @@ Ausnahme: rein interne Änderungen ohne sichtbare Auswirkung (Refactoring, Tests
 - Blatt-Layout nach Vorlage „Lagekarte – Schadenskonto“ (Koordinaten in `src/blatt.ts`); Blatt, PDF und Ausdruck immer
   schwarz auf weiß, auch im dunklen Layout.
 - Darstellung hell/dunkel wie tz-app-einsatztagebuch (`src/thema.ts`, Speicherschlüssel `tz-thema`, gleiche Farbpalette).
+
+## Schnittstelle zur App Lagekarte (`tz-app-lagekarte`, Issue #11)
+
+Aufbau wie in tz-app-memo, tz-app-kraefteuebersicht und tz-app-fuehrungsharke. Beide Seiten immer zusammen ändern.
+
+- Jede exportierte PDF enthält `tz-schadenkonten.json`: `{ format: 'tz-schadenkonten', version: 1, exportiert, konten: [Schadenkonto] }` (wie die Sicherung als Datei).
+  Die Lagekarte erkennt ein Schadenkonto an `id` wieder; der Marker bleibt dann an seiner Stelle.
+- Neuer Tab: `https://lagekarte.tz-lehrte.de/#schadenkonten-empfang`, Nachricht `{ art: 'tz-schadenkonten', name, pdf }`. Offener Tab: `bruecke.html` der Lagekarte.
+- Anderes Gerät: `schadenkonten` steht in `APP_NAME` (`src/kopplung.ts`) an vierter Stelle; `offline.ts` überträgt diese Stelle.
+- Felder in `src/typen.ts` und das Blatt in `src/blatt.ts` gibt es als Kopie in der Lagekarte (`src/quellen/konto.ts`, `src/blatt.ts`). Änderungen dort nachziehen.

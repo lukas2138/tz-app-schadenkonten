@@ -29,10 +29,12 @@
       <ul id="konten"></ul>
       <div class="liste-aktionen">
         <button class="knopf" id="btn-alle-pdf">⤓ Alle als PDF</button>
+        <button class="knopf" id="btn-alle-lagekarte">→ Alle an Lagekarte übergeben</button>
+        <button class="knopf" id="btn-verbinden">⇆ <span id="btn-verbinden-text">Mit Lagekarte verbinden</span></button>
         <h3>Sicherung</h3>
         <button class="knopf" id="btn-sicherung">⤓ Sicherung als Datei</button>
         <button class="knopf" id="btn-sicherung-qr">▦ Sicherung als QR-Code</button>
-        <label class="knopf">⤒ Datei einlesen<input type="file" id="datei-import" accept="application/json,.json" hidden></label>
+        <label class="knopf">⤒ Datei einlesen<input type="file" id="datei-import" accept="application/json,.json,application/pdf,.pdf" hidden></label>
         <button class="knopf" id="btn-qr-lesen">▦ QR-Code einlesen</button>
         <p class="hinweis">Sichert alle Schadenkonten, z. B. vor „Start“ oder zum Umzug auf ein anderes Gerät. QR-Codes lassen sich mit der Kamera oder aus einem Foto einlesen – auch die QR-Codes auf ausgedruckten Schadenkonten.</p>
       </div>
@@ -79,6 +81,7 @@
         <button class="knopf primaer" id="btn-pdf">PDF exportieren</button>
         <button class="knopf" id="btn-drucken">Drucken</button>
         <button class="knopf" id="btn-teilen">Link &amp; QR-Code</button>
+        <button class="knopf" id="btn-lagekarte">→ An Lagekarte übergeben</button>
         <button class="knopf" id="btn-kopie">Duplizieren</button>
         <button class="knopf gefahr" id="btn-loeschen">Löschen</button>
         <label class="schalter"><input type="checkbox" id="opt-qr-pdf"> QR-Code unten rechts auf PDF und Ausdruck</label>
@@ -124,7 +127,7 @@
       <button class="knopf-flach" value="abbruch" aria-label="Schließen">✕</button>
     </form>
     <p>Alle bisherigen Schadenkonten auf diesem Gerät werden gelöscht (<strong id="start-anzahl"></strong>). Das lässt sich nicht rückgängig machen.</p>
-    <p class="hinweis">Vorher sichern – als Datei (JSON) oder als QR-Code. Über „Datei einlesen“ bzw. „QR-Code einlesen“ in der Liste (☰ auf dem Handy) holst du die Schadenkonten später zurück. Die PDF ist zum Ausdrucken und Weitergeben, lässt sich aber nicht wieder einlesen.</p>
+    <p class="hinweis">Vorher sichern – als Datei (JSON) oder als QR-Code. Über „Datei einlesen“ bzw. „QR-Code einlesen“ in der Liste (☰ auf dem Handy) holst du die Schadenkonten später zurück. Auch die PDF enthält die Daten und lässt sich über „Datei einlesen“ wieder einlesen.</p>
     <div class="start-sicherung">
       <button class="knopf" id="start-btn-sicherung">⤓ Sicherung als Datei</button>
       <button class="knopf" id="start-btn-sicherung-qr">▦ Sicherung als QR-Code</button>
@@ -174,6 +177,73 @@
     <div class="aktionen dialog-fuss">
       <button class="knopf" id="qrl-abbrechen">Abbrechen</button>
       <button class="knopf primaer" id="qrl-uebernehmen" disabled>Übernehmen</button>
+    </div>
+  </dialog>
+
+  <dialog id="dlg-verbinden" class="dialog dialog-schmal">
+    <form method="dialog" class="dialog-kopf">
+      <h2>Mit Lagekarte verbinden</h2>
+      <button class="knopf-flach" value="abbruch" aria-label="Schließen">✕</button>
+    </form>
+    <form id="kv-form" class="koppel-form">
+      <div id="kv-neu" class="koppel-form">
+        <p class="hinweis">In der Lagekarte auf dem anderen Gerät „⇆ Geräte verbinden“ tippen und den dort angezeigten Code hier eingeben. Beide Geräte brauchen Internet.</p>
+        <label class="feld">Code
+          <input id="kv-code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="9" placeholder="K7M-4PX">
+        </label>
+        <label class="feld">Name dieses Geräts (steht dann in der Lagekarte)
+          <input id="kv-name" autocomplete="off" maxlength="40" placeholder="z. B. PC Schadenkonten">
+        </label>
+        <button class="knopf primaer" id="kv-ok" type="submit">Verbinden</button>
+      </div>
+    </form>
+    <div id="kv-da" hidden>
+      <p>Gekoppelt mit der <strong>Lagekarte<span id="kv-einsatz"></span></strong> auf einem anderen Gerät. Dort heißt dieses Gerät „<span id="kv-geraet"></span>“.</p>
+    </div>
+    <p class="qrl-status" id="kv-status" role="status"></p>
+    <div class="aktionen">
+      <button class="knopf" id="kv-offline">Ohne Internet koppeln</button>
+    </div>
+    <div class="aktionen" id="kv-aktionen">
+      <button class="knopf" id="kv-erneut" hidden>Erneut versuchen</button>
+      <button class="knopf" id="kv-lokal">Auf diesem Gerät übergeben</button>
+      <button class="knopf gefahr" id="kv-trennen">Verbindung trennen</button>
+    </div>
+    <div class="aktionen dialog-fuss">
+      <button class="knopf" id="kv-schliessen">Schließen</button>
+    </div>
+  </dialog>
+
+  <dialog id="dlg-offline" class="dialog dialog-schmal">
+    <form method="dialog" class="dialog-kopf">
+      <h2>Ohne Internet koppeln</h2>
+      <button class="knopf-flach" value="abbruch" aria-label="Schließen">✕</button>
+    </form>
+    <p class="hinweis">Beide Geräte müssen im selben WLAN sein. Diese App geöffnet lassen und nicht neu laden, bis die Verbindung steht.</p>
+    <section class="koppel-schritt">
+      <h3 class="dialog-zwischen">1. Diesen Code in der Lagekarte einlesen</h3>
+      <p class="hinweis">Dort „⇆ Geräte verbinden“ und dann „Ohne Internet koppeln“ tippen.</p>
+      <div class="qr qr-klein" id="of-qr"></div>
+      <button class="knopf" id="of-speichern">⤓ Als Datei speichern</button>
+    </section>
+    <section class="koppel-schritt">
+      <h3 class="dialog-zwischen">2. Antwort der Lagekarte einlesen</h3>
+      <div class="kamera" id="of-kamera" hidden>
+        <video id="of-video" playsinline muted></video>
+        <div class="kamera-rahmen"></div>
+      </div>
+      <div class="aktionen">
+        <button class="knopf" id="of-kamera-btn">📷 Kamera starten</button>
+        <label class="knopf">🗎 Datei oder Bild wählen<input type="file" id="of-datei" accept=".txt,text/plain,image/*" hidden></label>
+      </div>
+      <label class="feld">Handscanner: hier hineintippen und scannen
+        <input id="of-text" autocomplete="off" autocapitalize="characters" spellcheck="false">
+      </label>
+      <p class="qrl-status" id="of-status" role="status"></p>
+    </section>
+    <div class="aktionen dialog-fuss">
+      <button class="knopf" id="of-neu">Neu beginnen</button>
+      <button class="knopf" id="of-schliessen">Schließen</button>
     </div>
   </dialog>
 
