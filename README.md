@@ -59,7 +59,7 @@ In den Repository-Einstellungen muss unter *Settings → Pages → Source* „Gi
 | `src/speicher.ts` | lokale Ablage, Sicherung |
 | `src/export.ts` | PDF (jsPDF), QR-Code (qrcode-generator) |
 | `src/zeichen.ts` | Zeichenkatalog, erlaubte Kategorien je Spalte, Einbetten der SVG-Zeichen |
-| `public/zeichen/` | 888 taktische Zeichen als SVG + `index.json` |
+| `public/zeichen/` | 878 taktische Zeichen als SVG + `index.json` |
 | `public/sw.js`, `public/manifest.webmanifest` | Offline/PWA |
 
 ### Entwickeln
@@ -78,7 +78,9 @@ npm run preview    # gebaute Fassung lokal ansehen
 Die Zeichen stammen aus [jonas-koeritz/Taktische-Zeichen](https://github.com/jonas-koeritz/Taktische-Zeichen)
 (Generator: [taktische-zeichen.org](https://taktische-zeichen.org/)). Sie wurden aus den Jinja2-Vorlagen mit dem
 Farbschema `themes/default.json` erzeugt; die in jedes Zeichen eingebettete Schrift wurde entfernt, die App lädt
-Roboto Slab einmal zentral. Nicht übernommen: der Ordner `Schadenskonten` (Kartenzeichen).
+Roboto Slab einmal zentral. Nicht übernommen: der Ordner `Schadenskonten` (Kartenzeichen)
+sowie, weil es sie so nicht mehr gibt, die Zeichen der 1. und 2. Bergungsgruppe (`THW_Einheiten/1._Bergungsgruppe*`,
+`2._Bergungsgruppe*`) und ihrer Gruppen- und Truppführer (`THW_Personen/*_B_1`, `*_B_2`).
 
 ## Lizenzen
 
