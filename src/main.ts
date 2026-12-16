@@ -5,6 +5,8 @@ import { blattSvg, staerkeTeile } from './blatt';
 import { dekodieren, linkFuer, kompakt, ausLinkLesen, sicherungsLinks } from './codec';
 import { pdfErzeugen, dateiName, herunterladen, qrSvg, qrBausteine, qrPngSpeichern, qrSicherungPdf } from './export';
 import { KameraLeser, codeAusDatei, kameraVerfuegbar } from './qrleser';
+import { lagekarteGeraet } from './geraete';
+import { LAGEKARTE_ADRESSE, LAGEKARTE_FENSTER, LAGEKARTE_VORHANDEN, LagekarteBruecke, NOCH_NICHT, anLagekarteUebergeben } from './lagekarte';
 import {
   ladeKatalog, zeichenUrl, zeichenName, kategorieName, kategorienFuer, istEinheit, zeichenErlaubt,
 } from './zeichen';
@@ -561,6 +563,98 @@ function qrLeserOeffnen(): void {
   else qrStatus('Dieser Browser bietet keinen Kamerazugriff – bitte ein Foto/Bild des QR-Codes wählen.');
 }
 
+// ---------- Übergabe an die Lagekarte (wie tz-app-memo / tz-app-kraefteuebersicht) ----------
+// Übergeben werden alle Schadenkonten mit Inhalt als Sicherungsdatei { format: 'tz-schadenkonten', … }.
+// Die Lagekarte erkennt vorhandene an der Kennung und aktualisiert sie; gesetzte Nummernmarker bleiben erhalten.
+
+function lagekarteDaten(): { name: string; bytes: Uint8Array; anzahl: number } {
+  sichern();
+  const konten = speicher.alle().filter((k) => !istLeer(k)).sort(nachNummer);
+  const json = JSON.stringify({ format: 'tz-schadenkonten', version: 1, exportiert: new Date().toISOString(), konten });
+  return { name: 'Schadenkonten.json', bytes: new TextEncoder().encode(json), anzahl: konten.length };
+}
+
+const anzahlText = (n: number): string => (n === 1 ? '1 Schadenkonto' : `${n} Schadenkonten`);
+
+async function mitKnopf(knopf: HTMLButtonElement, aufgabe: () => Promise<void>): Promise<void> {
+  knopf.disabled = true;
+  try {
+    await aufgabe();
+  } catch (e) {
+    melde(fehlerText(e), 8000);
+  } finally {
+    knopf.disabled = false;
+  }
+}
+
+let btnKarte: HTMLButtonElement;
+let bruecke: LagekarteBruecke;
+let anderesGeraet: ReturnType<typeof lagekarteGeraet>;
+
+function karteKnopfZeigen(): void {
+  const tab = bruecke.tabs[0];
+  btnKarte.classList.toggle('wartet', !LAGEKARTE_VORHANDEN);
+  $('#btn-verbinden').classList.toggle('wartet', !LAGEKARTE_VORHANDEN);
+  btnKarte.title = !LAGEKARTE_VORHANDEN
+    ? NOCH_NICHT
+    : tab
+      ? `Die Lagekarte ist bereits geöffnet${tab.einsatz ? ` („${tab.einsatz}“)` : ''} – die Schadenkonten gehen in diesen Tab.`
+      : 'Übergibt alle Schadenkonten mit Inhalt; öffnet die Lagekarte in einem neuen Tab.';
+}
+
+function karteNeuerTab(): void {
+  // Fenster direkt im Klick öffnen, sonst blockiert der Browser das Pop-up.
+  // Der feste Fenstername sorgt dafür, dass ein von hier geöffneter Tab wiederverwendet wird.
+  const w = window.open(LAGEKARTE_ADRESSE + '#schadenkonten-empfang', LAGEKARTE_FENSTER);
+  if (!w) {
+    melde('Die Lagekarte konnte nicht geöffnet werden (Pop-up blockiert?). Alternativ „Sicherung als Datei“ speichern und dort über „⤒ Einlesen“ übernehmen.', 10000);
+    return;
+  }
+  const daten = lagekarteDaten();
+  void mitKnopf(btnKarte, async () => {
+    melde('Lagekarte wird geöffnet …', 30000);
+    const r = await anLagekarteUebergeben(w, Promise.resolve(daten));
+    melde((r.ok ? '✓ ' : '⚠ ') + r.text, 8000);
+  });
+}
+
+function karteUebergeben(aufDiesemGeraet = false): void {
+  if (!LAGEKARTE_VORHANDEN) {
+    melde(NOCH_NICHT, 8000);
+    return;
+  }
+  const daten = lagekarteDaten();
+  if (!daten.anzahl) {
+    melde('Es gibt noch keine Schadenkonten mit Inhalt.', 6000);
+    return;
+  }
+  if (anderesGeraet.gekoppelt && !aufDiesemGeraet) {
+    void mitKnopf(btnKarte, () => anderesGeraet.uebergeben(() => lagekarteDaten().bytes));
+    return;
+  }
+  if (!bruecke.vorhanden) {
+    karteNeuerTab();
+    return;
+  }
+  void mitKnopf(btnKarte, async () => {
+    melde(`${anzahlText(daten.anzahl)} werden an die geöffnete Lagekarte übergeben …`, 10000);
+    const r = await bruecke.senden(daten.bytes);
+    if (r) {
+      melde((r.ok ? '✓ ' : '⚠ ') + r.text + (r.ok ? ' Die Lagekarte ist bereits in einem Tab geöffnet – bitte dorthin wechseln.' : ''), 10000);
+      return;
+    }
+    melde('Die Lagekarte ist nicht mehr geöffnet. Bitte noch einmal „→ An Lagekarte übergeben“ tippen – sie öffnet sich dann neu.', 8000);
+  });
+}
+
+function lagekarteVerdrahten(): void {
+  btnKarte = $<HTMLButtonElement>('#btn-lagekarte');
+  bruecke = new LagekarteBruecke(() => karteKnopfZeigen());
+  anderesGeraet = lagekarteGeraet({ app: 'schadenkonten', melden: melde, lokal: () => karteUebergeben(true) });
+  btnKarte.addEventListener('click', () => karteUebergeben());
+  karteKnopfZeigen();
+}
+
 // ---------- Aufruf über Link ----------
 async function linkUebernehmen(): Promise<boolean> {
   if (/^#b=[A-Za-z0-9_-]+/.test(location.hash)) {
@@ -608,6 +702,7 @@ async function linkUebernehmen(): Promise<boolean> {
 
 // ---------- Start ----------
 function verdrahten(): void {
+  lagekarteVerdrahten();
   $('#btn-neu').addEventListener('click', neu);
   $('#btn-start').addEventListener('click', startseite);
   $('#btn-liste').addEventListener('click', () => document.body.classList.toggle('liste-offen'));

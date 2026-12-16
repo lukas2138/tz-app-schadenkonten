@@ -225,6 +225,22 @@ h2 { font-size: 1rem; }
 .marke { font-size: .7rem; padding: .1rem .4rem; border-radius: 999px; background: var(--ok-bg); color: var(--ok-text); white-space: nowrap; }
 .marke.ersetzt { background: var(--gelb-bg); color: var(--gelb-text); }
 
+/* Übergabe an die Lagekarte, Gerätekopplung (wie tz-app-kraefteuebersicht) */
+.qr-klein { width: min(220px, 60vw); }
+.knopf.wartet { color: var(--grau); border-style: dashed; }
+.dialog-zwischen { font-size: .9rem; margin: 0; }
+#btn-verbinden.verbunden { border-color: var(--ok-text); color: var(--ok-text); }
+#btn-verbinden.gestoert { border-color: var(--gelb-text); color: var(--gelb-text); }
+.koppel-form { display: grid; gap: .7rem; margin: 0; }
+.koppel-form .hinweis { margin: 0; }
+.koppel-form .knopf { justify-self: start; }
+.koppel-schritt { display: grid; gap: .6rem; border: 1px solid var(--linie); border-radius: var(--radius); padding: .7rem; }
+.koppel-schritt[hidden] { display: none; }
+.koppel-schritt p { margin: 0; overflow-wrap: anywhere; }
+.koppel-schritt > .knopf { justify-self: center; }
+.koppel-schritt .qr { width: min(300px, 72vw); }
+.qrl-status.ok { color: var(--erfolg); }
+
 /* Impressum */
 .textseite { width: 100%; max-width: 46rem; margin: 1.5rem auto; padding: 0 1rem; flex: 1; }
 .textseite .karte { line-height: 1.6; }

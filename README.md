@@ -33,6 +33,9 @@ alles läuft im Browser, kein Login, kein Server, keine Cloud.
   - als **QR-Code** (`#b=…`, bei vielen Schadenkonten auf mehrere Codes verteilt; als PNG oder PDF speicherbar)
   - **QR-Code einlesen** per Kamera oder aus Foto/Screenshot – mehrere Codes nacheinander, auch die QR-Codes
     einzelner Schadenkonten und ausgedruckter Blätter. Gleiche Kennung → wiederhergestellt, sonst zusätzlich angelegt.
+- **Übergabe an die Lagekarte** ([tz-app-lagekarte](https://lagekarte.tz-lehrte.de/)) wie bei tz-app-memo: „→ An Lagekarte übergeben“
+  (offener Tab, neuer Tab oder gekoppeltes anderes Gerät) und „⇆ Mit Lagekarte verbinden“ (Code mit Internet oder ohne Internet per
+  QR-Code/Datei). Übergeben werden alle Schadenkonten mit Inhalt; die Lagekarte aktualisiert vorhandene.
 - **Darstellung hell/dunkel**: Automatisch (Systemeinstellung) → Hell → Dunkel; Wahl gilt für alle TZ-Apps auf dem Gerät
   (Speicherschlüssel `tz-thema`, wie tz-app-einsatztagebuch). Blatt, PDF und Ausdruck bleiben schwarz auf weiß.
 - **Anleitung** (`anleitung.html`, Knopf „Anleitung“ bzw. „?“) mit allen Funktionen – wird bei jeder Änderung mitgepflegt
@@ -50,6 +53,7 @@ In den Repository-Einstellungen muss unter *Settings → Pages → Source* „Gi
 | `index.html`, `src/style.css` | Oberfläche |
 | `anleitung.html`, `impressum.html` | Anleitung, Impressum |
 | `src/thema.ts` | Umschaltung hell/dunkel |
+| `src/lagekarte.ts`, `src/geraete.ts`, `src/kopplung.ts`, `src/offline.ts`, `src/codeaustausch.ts` | Übergabe an die Lagekarte, Gerätekopplung (PeerJS) |
 | `test/` | Tests (Vitest), u. a. Anleitung vollständig |
 | `src/main.ts` | Bedienung, Zeichenauswahl, Liste |
 | `src/blatt.ts` | erzeugt das A4-Blatt als SVG; Rahmen, Kreis und Beschriftungen mit den Originalkoordinaten der Vorlage |
@@ -88,5 +92,6 @@ sowie, weil es sie so nicht mehr gibt, die Zeichen der 1. und 2. Bergungsgruppe 
 - jsPDF: MIT (npm-Paket `jspdf`)
 - qrcode-generator (Kazuhiko Arase): MIT (npm-Paket `qrcode-generator`)
 - jsQR (Cosmo Wolfe): Apache 2.0 (npm-Paket `jsqr`)
+- PeerJS: MIT (npm-Paket `peerjs`), nur für die Gerätekopplung, wird erst bei Bedarf geladen
 - Roboto Slab: über Fontsource (`src/assets/fonts/LICENSE-RobotoSlab.txt`)
 - Layout nach der Vorlage „lagekarte_schadenkonto_a4“ (u. a. veröffentlicht vom THW OV Neuhof)
