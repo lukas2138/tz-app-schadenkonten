@@ -4,6 +4,7 @@ import { jsPDF } from 'jspdf';
 import qrcode from 'qrcode-generator';
 import { blattSvg } from './blatt';
 import { linkFuer } from './codec';
+import { datenEinbetten } from './pdfdaten';
 import type { QrBausteine, Schadenkonto } from './typen';
 import schrift400 from './assets/fonts/roboto-slab-latin-400-normal.woff2?url';
 import schrift700 from './assets/fonts/roboto-slab-latin-700-normal.woff2?url';
@@ -94,8 +95,28 @@ async function svgZuCanvas(svg: string, pxBreite: number): Promise<HTMLCanvasEle
   }
 }
 
-/** Erzeugt eine PDF (A4 hoch, eine Seite je Schadenkonto, 300 dpi). */
-export async function pdfErzeugen(konten: Schadenkonto[], { qrImPdf = false } = {}): Promise<jsPDF> {
+/** Name der in die PDF eingebetteten Datei; Inhalt wie die Sicherung als Datei */
+export const PDF_DATEN_KONTEN = 'tz-schadenkonten.json';
+
+/** Schadenkonten als JSON: Sicherungsformat, auch in der PDF und bei der Übergabe an die Lagekarte */
+export const kontenJson = (konten: Schadenkonto[], zeit = new Date()): string =>
+  JSON.stringify({ format: 'tz-schadenkonten', version: 1, exportiert: zeit.toISOString(), konten });
+
+/**
+ * PDF mit den Schadenkonten als eingebetteter Datei (Issue #11). So ist sie Ausdruck und Datenträger zugleich und lässt sich
+ * hier über „Datei einlesen“ und in der Lagekarte wieder einlesen.
+ */
+export async function pdfMitDaten(konten: Schadenkonto[], o: { qrImPdf?: boolean } = {}): Promise<Uint8Array> {
+  const roh = (await pdfErzeugen(konten, o)).output('arraybuffer');
+  const { PDFDocument } = await import('pdf-lib');
+  const doc = await PDFDocument.load(roh, { updateMetadata: false });
+  const jetzt = new Date();
+  await datenEinbetten(doc, kontenJson(konten, jetzt), jetzt, PDF_DATEN_KONTEN);
+  return doc.save();
+}
+
+/** Erzeugt die Seiten der PDF (A4 hoch, eine Seite je Schadenkonto, 300 dpi). */
+async function pdfErzeugen(konten: Schadenkonto[], { qrImPdf = false } = {}): Promise<jsPDF> {
   const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true });
   const css = await schriftCss();
   for (const [i, k] of konten.entries()) {

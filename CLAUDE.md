@@ -24,7 +24,9 @@ Ausnahme: rein interne Änderungen ohne sichtbare Auswirkung (Refactoring, Tests
 Wie in tz-app-memo und tz-app-kraefteuebersicht. Die Gegenstelle ist in der Lagekarte vorhanden (`src/einlesen.ts`, `src/kanal.ts`,
 `src/bruecke.ts`, `src/kopplung.ts`). `LAGEKARTE_VORHANDEN` in `src/lagekarte.ts` steht auf `true`.
 
-- Daten: **keine PDF**, sondern die Sicherungsdatei `{ format: 'tz-schadenkonten', version: 1, exportiert, konten: [Schadenkonto] }`
+- Exportierte PDFs tragen `tz-schadenkonten.json` im selben Format (`pdfMitDaten` in `src/export.ts`, Issue #11); die Lagekarte liest sie über „⤒ Einlesen“.
+- Knöpfe: „→ An Lagekarte übergeben“ = alle mit Inhalt, „→ Nur dieses an Lagekarte“ = nur das geöffnete.
+- Daten der direkten Übergabe: **keine PDF**, sondern die Sicherungsdatei `{ format: 'tz-schadenkonten', version: 1, exportiert, konten: [Schadenkonto] }`
   als Bytes (nur Schadenkonten mit Inhalt). Die Lagekarte liest sie wie eine PDF (`ausBytes`) und zeichnet die Blätter selbst
   (`src/blatt.ts` der Lagekarte ist eine Kopie von `src/blatt.ts` hier, `src/quellen/konto.ts` eine Kopie von `src/typen.ts`).
   **Änderungen an `src/typen.ts` oder `src/blatt.ts` dort nachziehen.**

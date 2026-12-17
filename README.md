@@ -23,6 +23,7 @@ alles läuft im Browser, kein Login, kein Server, keine Cloud.
   - Zeichengröße passt sich automatisch an; bei vielen Einträgen zweispaltig
 - **Lokale Ablage** im Browser (localStorage), Liste aller Schadenkonten, Duplizieren, Löschen
 - **PDF-Export** (A4, 300 dpi) – einzeln oder alle Schadenkonten in einer PDF;
+  die Daten sind als `tz-schadenkonten.json` eingebettet, die PDF lässt sich hier und in der Lagekarte wieder einlesen;
   optional mit QR-Code unten rechts in der Spalte „Kräfte“ (Größe nach Datenmenge, ~0,3 mm je Modul, damit er ausgedruckt lesbar bleibt)
 - **Drucken** über den Browser (A4, randlos; „Als PDF speichern“ liefert eine Vektor-PDF)
 - **Link & QR-Code**: enthält das komplette Schadenkonto (komprimiert hinter `#k=`).
@@ -35,7 +36,7 @@ alles läuft im Browser, kein Login, kein Server, keine Cloud.
     einzelner Schadenkonten und ausgedruckter Blätter. Gleiche Kennung → wiederhergestellt, sonst zusätzlich angelegt.
 - **Übergabe an die Lagekarte** ([tz-app-lagekarte](https://lagekarte.tz-lehrte.de/)) wie bei tz-app-memo: „→ An Lagekarte übergeben“
   (offener Tab, neuer Tab oder gekoppeltes anderes Gerät) und „⇆ Mit Lagekarte verbinden“ (Code mit Internet oder ohne Internet per
-  QR-Code/Datei). Übergeben werden alle Schadenkonten mit Inhalt; die Lagekarte aktualisiert vorhandene.
+  QR-Code/Datei). Übergeben werden alle Schadenkonten mit Inhalt oder nur das geöffnete; die Lagekarte aktualisiert vorhandene.
 - **Darstellung hell/dunkel**: Automatisch (Systemeinstellung) → Hell → Dunkel; Wahl gilt für alle TZ-Apps auf dem Gerät
   (Speicherschlüssel `tz-thema`, wie tz-app-einsatztagebuch). Blatt, PDF und Ausdruck bleiben schwarz auf weiß.
 - **Anleitung** (`anleitung.html`, Knopf „Anleitung“ bzw. „?“) mit allen Funktionen – wird bei jeder Änderung mitgepflegt
@@ -61,6 +62,7 @@ In den Repository-Einstellungen muss unter *Settings → Pages → Source* „Gi
 | `src/codec.ts` | Link-Kodierung (JSON → deflate-raw → base64url); `#k=` ein, `#b=` mehrere Schadenkonten |
 | `src/qrleser.ts` | QR-Codes lesen (Kamera, Bilddatei) mit jsQR |
 | `src/speicher.ts` | lokale Ablage, Sicherung |
+| `src/pdfdaten.ts` | Daten in die PDF einbetten und auslesen (pdf-lib) |
 | `src/export.ts` | PDF (jsPDF), QR-Code (qrcode-generator) |
 | `src/zeichen.ts` | Zeichenkatalog, erlaubte Kategorien je Spalte, Einbetten der SVG-Zeichen |
 | `public/zeichen/` | 878 taktische Zeichen als SVG + `index.json` |

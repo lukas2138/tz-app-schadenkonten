@@ -128,6 +128,9 @@
           Schadenkonto auf das Blatt. Seine Größe richtet sich nach der Datenmenge (16–34&nbsp;mm), damit er auch ausgedruckt
           mit dem Handy lesbar bleibt. Die Wahl bleibt auf dem Gerät gespeichert.</li>
         <li><strong>„⤓ Alle als PDF“</strong> (in der Liste) speichert alle Schadenkonten in einer PDF – eine Seite je Schadenkonto.</li>
+        <li>Beide PDFs enthalten die Schadenkonten zusätzlich als Daten (eingebettete Datei <code>tz-schadenkonten.json</code>). Sie lassen sich hier
+          über „⤒ Datei einlesen“ und in der Lagekarte über „⤒ Einlesen“ wieder einlesen. Für PDFs aus „Drucken“ und solche, die vor dem 17.12.2026
+          exportiert wurden, gilt das nicht.</li>
         <li>PDF und Ausdruck sind immer schwarz auf weiß, auch im dunklen Layout.</li>
       </ul>
     </section>
@@ -152,7 +155,8 @@
         übergeben. Dort stehen sie rechts unter „Schadenskonten“, bekommen einen roten Nummernmarker auf der Karte und kommen als volle
         A4-Blätter in die PDF der Lagekarte.</p>
       <ul>
-        <li>Übergeben wird nur auf Knopfdruck, nie von selbst – und zwar <strong>alle Schadenkonten mit Inhalt</strong> auf diesem Gerät.</li>
+        <li>Übergeben wird nur auf Knopfdruck, nie von selbst: <strong>„→ An Lagekarte übergeben“</strong> übergibt <strong>alle Schadenkonten mit Inhalt</strong> auf
+          diesem Gerät, <strong>„→ Nur dieses an Lagekarte“</strong> nur das geöffnete. Sonst verhalten sich beide Knöpfe gleich.</li>
         <li>Die Lagekarte erkennt Schadenkonten, die sie schon hat, und <strong>aktualisiert</strong> sie; neue kommen dazu. Bereits gesetzte
           Nummernmarker bleiben, wo sie sind. Nach einer Änderung hier also einfach noch einmal übergeben.</li>
       </ul>
@@ -210,7 +214,7 @@
         <li>Beide Apps müssen vorher einmal mit Internet geöffnet worden sein, damit sie ohne Internet starten.</li>
         <li><strong>„Neu beginnen“</strong> erzeugt einen neuen Code; der alte gilt dann nicht mehr.</li>
       </ul>
-      <p>Ohne Übergabe geht es auch so: „Sicherung als Datei“ oder „Sicherung als QR-Code“ (siehe Abschnitt 10) – beides liest die
+      <p>Ohne Übergabe geht es auch so: „PDF exportieren“, „Sicherung als Datei“ oder „Sicherung als QR-Code“ (siehe Abschnitt 10) – das alles liest die
         Lagekarte über „⤒ Einlesen“ ein.</p>
     </section>
 
@@ -238,7 +242,7 @@
         <li><strong>„▦ Sicherung als QR-Code“</strong> zeigt alle Schadenkonten mit Inhalt als QR-Code. Passt nicht alles in einen gut
           lesbaren Code, wird die Sicherung auf mehrere Codes verteilt (‹ › zum Blättern). <strong>„Als PNG“</strong> speichert
           den angezeigten Code, <strong>„Alle Codes als PDF“</strong> alle Codes zum Ausdrucken (ein Code je Seite).</li>
-        <li><strong>„⤒ Datei einlesen“</strong> liest eine Sicherungsdatei ein.</li>
+        <li><strong>„⤒ Datei einlesen“</strong> liest eine Sicherungsdatei oder eine exportierte PDF mit Daten ein.</li>
         <li><strong>„▦ QR-Code einlesen“</strong> liest QR-Codes:
           <ul>
             <li>mit der Kamera – sie startet automatisch (<strong>„Kamera starten“</strong> / „Kamera stoppen“); der Browser fragt

@@ -3,10 +3,11 @@ import './thema';
 import * as speicher from './speicher';
 import { blattSvg, staerkeTeile } from './blatt';
 import { dekodieren, linkFuer, kompakt, ausLinkLesen, sicherungsLinks } from './codec';
-import { pdfErzeugen, dateiName, herunterladen, qrSvg, qrBausteine, qrPngSpeichern, qrSicherungPdf } from './export';
+import { PDF_DATEN_KONTEN, kontenJson, pdfMitDaten, dateiName, herunterladen, qrSvg, qrBausteine, qrPngSpeichern, qrSicherungPdf } from './export';
 import { KameraLeser, codeAusDatei, kameraVerfuegbar } from './qrleser';
 import { lagekarteGeraet } from './geraete';
 import { LAGEKARTE_ADRESSE, LAGEKARTE_FENSTER, LAGEKARTE_VORHANDEN, LagekarteBruecke, NOCH_NICHT, anLagekarteUebergeben } from './lagekarte';
+import { datenAuslesen } from './pdfdaten';
 import {
   ladeKatalog, zeichenUrl, zeichenName, kategorieName, kategorienFuer, istEinheit, zeichenErlaubt,
 } from './zeichen';
@@ -375,9 +376,9 @@ async function pdf(konten: Schadenkonto[]): Promise<void> {
   if (!erstes) return;
   melde('PDF wird erzeugt …', 10000);
   try {
-    const doc = await pdfErzeugen(konten, { qrImPdf: inp('#opt-qr-pdf').checked });
+    const bytes = await pdfMitDaten(konten, { qrImPdf: inp('#opt-qr-pdf').checked });
     const name = konten.length === 1 ? dateiName(erstes) : 'Schadenkonten';
-    herunterladen(doc.output('blob'), name + '.pdf');
+    herunterladen(new Blob([bytes as Uint8Array<ArrayBuffer>], { type: 'application/pdf' }), name + '.pdf');
     melde('PDF erstellt.');
   } catch (e) {
     console.error(e);
@@ -564,14 +565,16 @@ function qrLeserOeffnen(): void {
 }
 
 // ---------- Übergabe an die Lagekarte (wie tz-app-memo / tz-app-kraefteuebersicht) ----------
-// Übergeben werden alle Schadenkonten mit Inhalt als Sicherungsdatei { format: 'tz-schadenkonten', … }.
+// Übergeben werden alle Schadenkonten mit Inhalt oder nur das geöffnete als Sicherungsdatei { format: 'tz-schadenkonten', … }.
 // Die Lagekarte erkennt vorhandene an der Kennung und aktualisiert sie; gesetzte Nummernmarker bleiben erhalten.
+
+/** zuletzt gewählter Umfang, damit „Auf diesem Gerät übergeben“ im Verbindungsfenster dasselbe übergibt */
+let nurDieses = false;
 
 function lagekarteDaten(): { name: string; bytes: Uint8Array; anzahl: number } {
   sichern();
-  const konten = speicher.alle().filter((k) => !istLeer(k)).sort(nachNummer);
-  const json = JSON.stringify({ format: 'tz-schadenkonten', version: 1, exportiert: new Date().toISOString(), konten });
-  return { name: 'Schadenkonten.json', bytes: new TextEncoder().encode(json), anzahl: konten.length };
+  const konten = (nurDieses ? (aktuell ? [aktuell] : []) : speicher.alle()).filter((k) => !istLeer(k)).sort(nachNummer);
+  return { name: 'Schadenkonten.json', bytes: new TextEncoder().encode(kontenJson(konten)), anzahl: konten.length };
 }
 
 const anzahlText = (n: number): string => (n === 1 ? '1 Schadenkonto' : `${n} Schadenkonten`);
@@ -588,12 +591,16 @@ async function mitKnopf(knopf: HTMLButtonElement, aufgabe: () => Promise<void>):
 }
 
 let btnKarte: HTMLButtonElement;
+let btnKarteEins: HTMLButtonElement;
+/** der gedrückte der beiden Knöpfe */
+const karteKnopf = (): HTMLButtonElement => (nurDieses ? btnKarteEins : btnKarte);
 let bruecke: LagekarteBruecke;
 let anderesGeraet: ReturnType<typeof lagekarteGeraet>;
 
 function karteKnopfZeigen(): void {
   const tab = bruecke.tabs[0];
   btnKarte.classList.toggle('wartet', !LAGEKARTE_VORHANDEN);
+  btnKarteEins.classList.toggle('wartet', !LAGEKARTE_VORHANDEN);
   $('#btn-verbinden').classList.toggle('wartet', !LAGEKARTE_VORHANDEN);
   btnKarte.title = !LAGEKARTE_VORHANDEN
     ? NOCH_NICHT
@@ -611,7 +618,7 @@ function karteNeuerTab(): void {
     return;
   }
   const daten = lagekarteDaten();
-  void mitKnopf(btnKarte, async () => {
+  void mitKnopf(karteKnopf(), async () => {
     melde('Lagekarte wird geöffnet …', 30000);
     const r = await anLagekarteUebergeben(w, Promise.resolve(daten));
     melde((r.ok ? '✓ ' : '⚠ ') + r.text, 8000);
@@ -625,19 +632,19 @@ function karteUebergeben(aufDiesemGeraet = false): void {
   }
   const daten = lagekarteDaten();
   if (!daten.anzahl) {
-    melde('Es gibt noch keine Schadenkonten mit Inhalt.', 6000);
+    melde(nurDieses ? 'Das Schadenkonto ist noch leer.' : 'Es gibt noch keine Schadenkonten mit Inhalt.', 6000);
     return;
   }
   if (anderesGeraet.gekoppelt && !aufDiesemGeraet) {
-    void mitKnopf(btnKarte, () => anderesGeraet.uebergeben(() => lagekarteDaten().bytes));
+    void mitKnopf(karteKnopf(), () => anderesGeraet.uebergeben(() => lagekarteDaten().bytes));
     return;
   }
   if (!bruecke.vorhanden) {
     karteNeuerTab();
     return;
   }
-  void mitKnopf(btnKarte, async () => {
-    melde(`${anzahlText(daten.anzahl)} werden an die geöffnete Lagekarte übergeben …`, 10000);
+  void mitKnopf(karteKnopf(), async () => {
+    melde(`${anzahlText(daten.anzahl)} ${daten.anzahl === 1 ? 'wird' : 'werden'} an die geöffnete Lagekarte übergeben …`, 10000);
     const r = await bruecke.senden(daten.bytes);
     if (r) {
       melde((r.ok ? '✓ ' : '⚠ ') + r.text + (r.ok ? ' Die Lagekarte ist bereits in einem Tab geöffnet – bitte dorthin wechseln.' : ''), 10000);
@@ -649,9 +656,17 @@ function karteUebergeben(aufDiesemGeraet = false): void {
 
 function lagekarteVerdrahten(): void {
   btnKarte = $<HTMLButtonElement>('#btn-lagekarte');
+  btnKarteEins = $<HTMLButtonElement>('#btn-lagekarte-eins');
   bruecke = new LagekarteBruecke(() => karteKnopfZeigen());
   anderesGeraet = lagekarteGeraet({ app: 'schadenkonten', melden: melde, lokal: () => karteUebergeben(true) });
-  btnKarte.addEventListener('click', () => karteUebergeben());
+  btnKarte.addEventListener('click', () => {
+    nurDieses = false;
+    karteUebergeben();
+  });
+  btnKarteEins.addEventListener('click', () => {
+    nurDieses = true;
+    karteUebergeben();
+  });
   karteKnopfZeigen();
 }
 
@@ -807,12 +822,15 @@ function verdrahten(): void {
     feld.value = '';
     if (!datei) return;
     try {
-      const o: unknown = JSON.parse(await datei.text());
+      const istPdf = /\.pdf$/i.test(datei.name) || datei.type === 'application/pdf';
+      const text = istPdf ? await datenAuslesen(await datei.arrayBuffer(), PDF_DATEN_KONTEN) : await datei.text();
+      if (text === null) throw new Error('Diese PDF enthält keine Daten. Einlesen lassen sich nur PDFs aus „PDF exportieren“ und „Alle als PDF“ ab dem 17.12.2026.');
+      const o: unknown = JSON.parse(text);
       const roh = Array.isArray(o) ? o : o && typeof o === 'object' ? (o as { konten?: unknown }).konten : null;
       if (!Array.isArray(roh)) throw new Error('Keine Schadenkonten in der Datei gefunden.');
-      uebernehmenUndZeigen(roh.map(normalisieren).filter((k): k is Schadenkonto => !!k), 'Sicherung eingelesen');
+      uebernehmenUndZeigen(roh.map(normalisieren).filter((k): k is Schadenkonto => !!k), istPdf ? 'PDF eingelesen' : 'Sicherung eingelesen');
     } catch (e) {
-      melde('Sicherung konnte nicht gelesen werden: ' + fehlerText(e), 6000);
+      melde('Datei konnte nicht gelesen werden: ' + fehlerText(e), 6000);
     }
   });
 
