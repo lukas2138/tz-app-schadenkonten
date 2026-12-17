@@ -9,7 +9,7 @@ alles läuft im Browser, kein Login, kein Server, keine Cloud.
 ## Funktionen
 
 - **Kopf wie Vorlage „Lagekarte – Schadenskonto“**: rotes Feld mit Kreis und **Nummer (Hochzählung)**,
-  Felder *Schadenstelle* (2 Zeilen), *Einsatzleiter*, *Fm-Verbindung* – jeweils Freitext.
+  Felder *Schadenstelle* (2 Zeilen), *Führungskraft*, *Fm-Verbindung* – jeweils Freitext.
   Neue Schadenkonten bekommen automatisch die nächste freie Nummer (änderbar).
 - **Start** (⌂): löscht nach Rückfrage alle bisherigen Schadenkonten auf dem Gerät und beginnt mit einem leeren Schadenkonto Nr. 1.
 - **Spalten „Schäden“ und „Kräfte“** mit taktischen Zeichen, per Suche und Kategorie zusammenklicken.

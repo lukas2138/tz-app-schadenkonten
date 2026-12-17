@@ -28,7 +28,7 @@ export interface Schadenkonto {
   nr: string;
   /** Schadenstelle (mehrzeilig) */
   st: string;
-  /** Einsatzleiter */
+  /** Führungskraft (Feldname „el“ bleibt aus Kompatibilität mit vorhandenen Daten, Links und QR-Codes) */
   el: string;
   /** Fm-Verbindung */
   fm: string;
